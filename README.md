@@ -17,9 +17,9 @@
 </p>
 
 <p align="center">
-  <a href="https://erezagent.com/deployment/"><img src="https://img.shields.io/badge/Start_a_free_30--day_evaluation-22d3ee?style=for-the-badge&labelColor=05080f" alt="Start a free 30-day evaluation"></a>
+  <a href="https://erezagent.com/book-a-demo/"><img src="https://img.shields.io/badge/Book_a_demo-22d3ee?style=for-the-badge&labelColor=05080f" alt="Book a demo"></a>
   &nbsp;
-  <a href="https://erezagent.com/book-a-demo/"><img src="https://img.shields.io/badge/Book_a_demo-a78bfa?style=for-the-badge&labelColor=05080f" alt="Book a demo"></a>
+  <a href="https://erezagent.com/early-access/"><img src="https://img.shields.io/badge/Apply_for_a_guided_pilot-a78bfa?style=for-the-badge&labelColor=05080f" alt="Apply for a guided pilot"></a>
   &nbsp;
   <a href="https://www.youtube.com/@ErezAgent"><img src="https://img.shields.io/badge/All_videos-0b1628?style=for-the-badge&labelColor=05080f" alt="All videos"></a>
   &nbsp;
@@ -115,13 +115,13 @@ Found a security problem? See [SECURITY.md](SECURITY.md).
 
 </details>
 
-## Get started in three steps
+## See it for yourself
 
 | | |
 |---|---|
-| **1. Download** | The release for your system from **[erezagent.com/deployment](https://erezagent.com/deployment/)** |
-| **2. Install** | [SETUP.md](docs/SETUP.md) for Windows, macOS and Linux, or the [Kubernetes guide](docs/KUBERNETES.md) |
-| **3. Run** | The [User Guide](docs/USER_GUIDE.md) and the [Admin Guide](docs/ADMIN_GUIDE.md) take it from there |
+| **Watch** | [A day running a small business with ErezAgent](https://youtu.be/i_iQhdxWcp4), and more on [YouTube](https://www.youtube.com/@ErezAgent) |
+| **Talk to us** | [Book a demo](https://erezagent.com/book-a-demo/) and see it on your own goals |
+| **Try it with help** | [Apply for a guided pilot](https://erezagent.com/early-access/): we deploy it with you on your own infrastructure, on one measurable outcome |
 
 ## Documentation
 
@@ -135,7 +135,7 @@ Found a security problem? See [SECURITY.md](SECURITY.md).
 | **[Deployment](docs/DEPLOYMENT_GUIDE.md)**, **[Recovery](docs/RECOVERY_GUIDE.md)** and **[MSP](docs/MSP_GUIDE.md)** guides | Running it in production, protecting it, and running it for customers |
 | **[Solution guides](docs/SOLUTION_GUIDES.md)** | How ErezAgent is set up for specific industries |
 
-The installers and every guide in this repository are the files of the current release.
+Every guide is in [docs/](docs/) and describes the current release.
 
 ---
 
