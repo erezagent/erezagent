@@ -1,0 +1,71 @@
+{{- if and .Values.dataGateway.enabled .Values.networkPolicy.enabled }}
+# ── Data gateway NetworkPolicy ───────────────────────────────────────────────
+# Ingress: the api and the worker only. Egress: DNS, and the database ports
+# (dataGateway.egress.ports) to public addresses. A private range is reachable only when
+# the administrator lists it in dataGateway.egress.privateRanges; list the narrowest range
+# that holds the customer databases, never the cluster's own pod or service range.
+# Link-local and carrier-grade NAT addresses (cloud metadata endpoints) are never reachable.
+# The api and worker policies are not widened: they reach this pod on its own port only.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-data-gateway
+  labels:
+    {{- include "erezagent.labels" . | nindent 4 }}
+    app.kubernetes.io/component: data-gateway
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "erezagent.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: data-gateway
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - ports:
+        - port: {{ .Values.dataGateway.port }}
+          protocol: TCP
+      from:
+        - podSelector:
+            matchLabels:
+              {{- include "erezagent.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: api
+        - podSelector:
+            matchLabels:
+              {{- include "erezagent.selectorLabels" . | nindent 14 }}
+              app.kubernetes.io/component: worker
+  egress:
+    # DNS
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    # Customer databases on public addresses
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+      ports:
+        {{- range .Values.dataGateway.egress.ports }}
+        - port: {{ . }}
+          protocol: TCP
+        {{- end }}
+    {{- range .Values.dataGateway.egress.privateRanges }}
+    # A private range the administrator listed
+    - to:
+        - ipBlock:
+            cidr: {{ . | quote }}
+      ports:
+        {{- range $.Values.dataGateway.egress.ports }}
+        - port: {{ . }}
+          protocol: TCP
+        {{- end }}
+    {{- end }}
+{{- end }}

@@ -1,0 +1,84 @@
+{{- if .Values.securityService.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-security
+  labels:
+    {{- include "erezagent.labels" . | nindent 4 }}
+    app.kubernetes.io/component: security
+spec:
+  replicas: {{ .Values.securityService.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "erezagent.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: security
+  template:
+    metadata:
+      labels:
+        {{- include "erezagent.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: security
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: security
+          image: {{ include "erezagent.image" (dict "root" . "image" .Values.securityService.image) }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.securityService.port }}
+              protocol: TCP
+          # The update check's read-only token is for the api and worker only. The application Secret is
+          # shared, so an explicit empty value here wins over it.
+          env:
+            - name: EREZAGENT_DEPLOY_TOKEN
+              value: ""
+            # The one-time licence activation code is for the api and worker only.
+            - name: LICENSE_ACTIVATION_CODE
+              value: ""
+          envFrom:
+            - secretRef:
+                name: {{ .Values.securityService.existingSecret }}
+            # Later sources win: the app database role (APP_DATABASE_URL), when the
+            # chart or appDatabase.existingSecret provides it, overrides the application Secret.
+{{- with (include "erezagent.appDatabaseSecretName" .) }}
+            - secretRef:
+                name: {{ . }}
+{{- end }}
+            - configMapRef:
+                name: {{ .Release.Name }}-config
+          resources:
+            {{- toYaml .Values.securityService.resources | nindent 12 }}
+          startupProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - "import os,sys,redis; r=redis.from_url(os.environ.get('REDIS_URL','redis://redis:6379/0')); sys.exit(0 if r.exists('heartbeat:security_service') else 1)"
+            periodSeconds: {{ .Values.securityService.startupProbe.periodSeconds }}
+            failureThreshold: {{ .Values.securityService.startupProbe.failureThreshold }}
+          livenessProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - "import os,sys,redis; r=redis.from_url(os.environ.get('REDIS_URL','redis://redis:6379/0')); sys.exit(0 if r.exists('heartbeat:security_service') else 1)"
+            initialDelaySeconds: {{ .Values.securityService.livenessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.securityService.livenessProbe.periodSeconds }}
+            failureThreshold: {{ .Values.securityService.livenessProbe.failureThreshold }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            capabilities:
+              drop: ["ALL"]
+      securityContext:
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+{{- end }}

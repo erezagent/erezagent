@@ -1,0 +1,612 @@
+# ErezAgent Helm values
+# Override these for each environment (staging, prod).
+
+global:
+  imageRegistry: ghcr.io/erezrozenbaum
+  # Every image.tag below is empty by default, which means "this chart's appVersion"
+  # (Chart.yaml), so a chart release deploys the application version it was built for.
+  # Set a tag only to pin or roll back a single component. With versioned tags,
+  # IfNotPresent is correct; never combine a mutable tag such as "latest" with it.
+  imagePullPolicy: IfNotPresent
+  # imagePullSecrets:
+  #   - name: ghcr-creds
+
+# ─── Non-secret environment variables (go into ConfigMap) ────────────────────
+# Secret values (API keys, passwords, tokens) MUST NOT appear here.
+# Put secrets in the K8s Secret named by existingSecret below.
+configMap:
+  APP_ENV: production
+  LOG_LEVEL: INFO
+  MODEL_PROVIDER_OVERRIDE: ""           # empty = real Anthropic Claude
+  STRIPE_ENABLED: "false"
+  HUBSPOT_ENABLED: "false"
+  # The market a new workspace starts with until its owner chooses one in Platform Management >
+  # Localization ("il" for Israel; empty for none). The instance administrator can change it later in
+  # Settings > Installation > Installation settings.
+  COMPANY_MARKET: ""
+  # Email, voice and the sender name match the Settings defaults and env.example, so a
+  # Kubernetes install starts the same way a Compose install does. Set sendgrid/gmail,
+  # elevenlabs/openai/voicebox explicitly (and the matching secrets) to turn them on.
+  EMAIL_PROVIDER: mock              # mock | sendgrid | gmail
+  EMAIL_FROM_NAME: "ErezAgent"
+  EMAIL_FROM_ADDRESS: ""                # set to sender address
+  # SendGrid send endpoint; change only for the recovery drill (a recording sink). The key itself is a Secret.
+  SENDGRID_API_URL: "https://api.sendgrid.com/v3/mail/send"
+  TTS_PROVIDER: mock                # elevenlabs | openai | voicebox | mock
+  STT_PROVIDER: mock                # openai | voicebox | mock -- "whisper" was never a real accepted value
+  VOICEBOX_API_URL: ""              # only used when TTS_PROVIDER/STT_PROVIDER=voicebox; points at an operator-run instance
+  VOICE_DAILY_CHARS_PER_USER: "0"   # spoken characters one person may ask for in a day; 0 = no daily limit
+  JWT_TTL_HOURS: "168"                  # 7 days, as in every other install path; lower it for stricter sessions
+  MOBILE_SESSION_MAX_DAYS: "90"         # a phone session with two-step sign-in may be extended up to this many days
+  ALLOWED_ORIGINS: ""                   # e.g. https://erezagent.example.com (the older name CORS_ORIGINS is still accepted)
+  # Public address the application builds links from (password reset, portal sign-in, the Telegram webhook).
+  # Empty = derive it from ingress.host (https:// when ingress.tls.enabled, otherwise http://) while the ingress
+  # is enabled; with no ingress host nothing is written. Set it to override, e.g. https://erezagent.example.com.
+  # The api and worker read this ConfigMap after the Secret, so a value written here wins over FRONTEND_URL in the Secret.
+  FRONTEND_URL: ""
+  # Inert in this chart: Prometheus and Loki are part of the Docker Compose stack only
+  # (the chart deploys no observability stack). Kept so a shared values file stays valid.
+  PROMETHEUS_RETENTION_DAYS: "30"
+  LOKI_RETENTION_HOURS: "720"
+  REPOS_BASE_PATH: "/repos"            # Shared PVC mount (see reposStorage below), api+worker+sandbox-executor
+  # Sandbox Executor (v4.4.0) -- SANDBOX_EXECUTOR_URL is derived automatically
+  # (points at the sandbox-executor Service below), not set here.
+  # External Publish (v4.5.0). CLOUDFLARE_TUNNEL_TOKEN is a real secret --
+  # put it in the erezagent-secrets Secret, never here.
+  CLOUDFLARE_TUNNEL_ENABLED: "false"
+  CLOUDFLARE_ACCOUNT_ID: ""
+  # Optional: this server's address is derived from DOMAIN. Set it only as an
+  # override, for example when DOMAIN is behind a proxy.
+  PUBLIC_SERVER_IP: ""
+  # Data retention job. Rows are deleted in batches (each batch commits on its own);
+  # nothing is deleted unless a backup completed
+  # within RETENTION_REQUIRE_BACKUP_WITHIN_HOURS.
+  EVENT_RETENTION_DAYS: "90"
+  AUDIT_LOG_RETENTION_DAYS: "730"
+  RETENTION_REQUIRE_BACKUP_WITHIN_HOURS: "48"
+  # Backups with no schedule (manual, or their schedule was deleted): a completed one is kept
+  # while among the newest BACKUP_MANUAL_KEEP_MIN or younger than BACKUP_MANUAL_KEEP_DAYS days;
+  # the daily prune deletes the rest, archive file included. "0" for both = never prune them.
+  BACKUP_MANUAL_KEEP_MIN: "10"
+  BACKUP_MANUAL_KEEP_DAYS: "30"
+  # Recovery points (v4.106.0, docs/100). Days between scheduled restore tests; whether "protected" needs a verified copy
+  # away from this device; how long the safety snapshot before a restore or upgrade is kept; how long a
+  # The recover installers target Docker Compose, not Helm, and
+  # RECOVERY_EXTERNAL_PATH is a Compose-only host path, so it is not set here.
+  RECOVERY_RESTORE_TEST_INTERVAL_DAYS: "7"
+  RECOVERY_REQUIRE_OFFDEVICE: "true"
+  RECOVERY_PRE_CHANGE_KEEP_DAYS: "14"
+  # Business Twin Builder (v4.88.0). Per-bundle intake limits (api), the estimated
+  # analysis cost in USD above which the owner must confirm before analysis runs,
+  # and how many days uploaded originals + extracted text are kept after analysis
+  # (worker purge job; "0" = keep). Uploaded files live under the vault volume
+  # (twin-sources/ subtree).
+  TWIN_MAX_FILES_PER_BUNDLE: "25"
+  TWIN_MAX_BUNDLE_MB: "200"
+  TWIN_ANALYSIS_COST_CONFIRM_USD: "5.00"
+  TWIN_SOURCE_RETENTION_DAYS: "90"
+  # Online license checks (v4.120.0). "on": a connected installation asks the license server once a day
+  # for its license (outbound HTTPS to license.erezagent.com; HTTPS_PROXY is honoured). "off": no contact,
+  # for a site with a license file and no internet. The worker pod writes the license it receives to the
+  # shared assets volume (subPath license).
+  LICENSE_SYNC: "on"
+  # Leave blank. Test and demo installations only.
+  LICENSE_TEST_NOW: ""
+  # License verification (v4.89.0). The vendor's public key, which is also compiled
+  # into the images, so a signed license file is verified without any setting.
+  # Override only to trust a different issuer. Single line, with an escaped backslash-n between PEM lines.
+  LICENSE_PUBLIC_KEY: "-----BEGIN PUBLIC KEY-----\\nMCowBQYDK2VwAyEAS5CbGRunNAFxh+nlNMBuNkuu+2aedhBXvGaKcr4HguA=\\n-----END PUBLIC KEY-----"
+  # Vendor contact shown in trial reminders and on the license screens: the vendor's billing mailbox
+  # and the customer portal, where a license is bought or renewed. Only http/https URLs are accepted
+  # (anything else uses the default).
+  VENDOR_CONTACT_EMAIL: "billing@erezagent.com"
+  VENDOR_RENEWAL_URL: "https://license.erezagent.com"
+
+# ─── cert-manager ClusterIssuer ──────────────────────────────────────────────
+# Requires cert-manager CRDs installed before `helm install`.
+# Install: kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.14.4/cert-manager.yaml
+certManager:
+  enabled: false         # flip to true once cert-manager is installed
+  email: ""              # ACME account email (required when enabled)
+  staging: false         # true → use Let's Encrypt staging (safe for testing)
+
+# ─── Application database role (Row-Level Security) ──────────────────────────
+# The api, worker and security pods must connect as the non-superuser app role
+# (erezagent_app), not as the privileged role in DATABASE_URL: a superuser bypasses
+# Row-Level Security, so tenant isolation would not be enforced. With APP_ENV=production
+# the api and worker refuse to start when APP_DATABASE_URL is empty.
+# Set `host` and the chart creates the Secret <release>-app-db with POSTGRES_APP_USER,
+# POSTGRES_APP_PASSWORD and APP_DATABASE_URL, which the api, worker and security pods read
+# after the application Secret. The password is generated on first install and kept across
+# upgrades (set `password` to choose it yourself). The api entrypoint and the migrations Job
+# create or re-sync the role from it using the privileged DATABASE_URL.
+# Leave `host` empty to keep those three keys in the application Secret (existingSecret
+# under api:) yourself; `helm install` / `helm upgrade` then fails when that Secret exists
+# without APP_DATABASE_URL. See KUBERNETES.md, "Row-level security".
+appDatabase:
+  host: ""                 # PostgreSQL host the pods connect to; empty = not provisioned by this chart
+                           # (with postgresql.enabled=true it defaults to <release>-postgresql)
+  port: 5432
+  name: erezagent          # database name
+  user: erezagent_app      # POSTGRES_APP_USER
+  password: ""             # POSTGRES_APP_PASSWORD; empty = generate once, then keep
+  options: ""              # optional URL query, e.g. "ssl=require" for a TLS-only server
+  existingSecret: ""       # your own Secret with POSTGRES_APP_USER, POSTGRES_APP_PASSWORD and
+                           # APP_DATABASE_URL; replaces the Secret this chart would generate
+
+# ─── API ────────────────────────────────────────────────────────────────────
+api:
+  enabled: true
+  image:
+    name: erezagent-api
+    tag: ""
+  replicaCount: 2
+  port: 8000
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    # Ceilings equal the Docker Compose defaults (API_CPU_LIMIT=2, API_MEM_LIMIT_MB=2048).
+    limits:
+      cpu: 2000m
+      memory: 2Gi
+  autoscaling:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+  startupProbe:
+    failureThreshold: 30     # 30 × 10s = 5 min max startup window
+    periodSeconds: 10
+  # Liveness is /health/live (process answers; checks nothing external, so a
+  # database or Redis outage never restarts pods). Readiness is /health (checks
+  # the database and Redis, so the pod leaves the Service while a dependency is down).
+  livenessProbe:
+    path: /health/live
+    initialDelaySeconds: 0   # startupProbe gates this; initialDelay not needed
+    periodSeconds: 30
+    failureThreshold: 3
+  readinessProbe:
+    path: /health
+    initialDelaySeconds: 0
+    periodSeconds: 15
+    failureThreshold: 3
+  # Must exceed uvicorn's --timeout-graceful-shutdown (25 s in entrypoint.sh).
+  terminationGracePeriodSeconds: 30
+  # All secrets injected from this K8s Secret (create before helm install).
+  # Required keys: EREZAGENT_API_KEY, ANTHROPIC_API_KEY, CREDENTIAL_ENCRYPTION_KEY,
+  #   DATABASE_URL, REDIS_URL, JWT_SECRET_KEY, ADMIN_USERNAME, ADMIN_PASSWORD,
+  #   (APP_DATABASE_URL, POSTGRES_APP_USER, POSTGRES_APP_PASSWORD: see appDatabase above;
+  #   needed here only when appDatabase.host is empty)
+  #   TELEGRAM_BOT_TOKEN, TELEGRAM_OWNER_CHAT_ID,
+  #   (optional: TELEGRAM_WEBHOOK_SECRET -- letters, digits, _ and -; set it to receive Telegram messages by
+  #   webhook instead of polling; it needs a public https FRONTEND_URL, see configMap.FRONTEND_URL above)
+  #   GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GITHUB_TOKEN, N8N_API_KEY,
+  #   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, SENDGRID_API_KEY,
+  #   ELEVENLABS_API_KEY, OPENAI_API_KEY, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY,
+  #   VAPID_EMAIL, GRAFANA_ADMIN_PASSWORD
+  #   (optional: GRAFANA_ALERT_WEBHOOK_SECRET -- a long random value. With it, a monitoring system of your
+  #   own inside the cluster (Grafana, Alertmanager) can send alerts to the api Service at
+  #   POST /api/internal/monitoring-alerts with "Authorization: Bearer <value>"; the owner is then told
+  #   through the app, on the Telegram connection and linked chat saved there. Without it that route
+  #   refuses every request. The chart's ingress never forwards /api/internal/ from outside. With
+  #   networkPolicy.enabled, list the monitoring pods in networkPolicy.monitoringIngressFrom.)
+  #   (optional: LICENSE_ACTIVATION_CODE -- a one-time code from the customer portal that connects this
+  #   installation to its license at the first start; used once, a value left in the Secret is ignored.
+  #   The api and worker read it; the chart blanks it for the connector and security pods.)
+  #   (EREZAGENT_DEPLOY_TOKEN -- vendor use only; leave it unset. Settings > System updates reads the signed
+  #   release information from license.erezagent.com and, when that gives no answer, from
+  #   downloads.erezagent.com (outbound HTTPS from the api and worker pods; HTTPS_PROXY is honored), and
+  #   needs no token. The api and worker read the key; the chart blanks it for the connector and security
+  #   pods.)
+  # Optional alternate AI providers (real gap found live, v4.52.0 -- this
+  # configMap's own MODEL_PROVIDER_OVERRIDE already accepts deepseek/xai/
+  # mistral/google, but nothing here ever told an operator which secret key
+  # each one needs; the pod starts, that provider is configured, and
+  # gateway.py's per-provider guard silently never activates it):
+  #   GOOGLE_API_KEY, DEEPSEEK_API_KEY, XAI_API_KEY, MISTRAL_API_KEY
+  # Optional connector tokens (v2.30.0+, stored encrypted via connector API):
+  #   PERPLEXITY_API_KEY, LINEAR_API_KEY, AIRTABLE_API_KEY,
+  #   WHATSAPP_API_KEY, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY,
+  #   SLACK_CLIENT_ID, SLACK_CLIENT_SECRET,
+  #   ZOOM_CLIENT_ID, ZOOM_CLIENT_SECRET,
+  #   MICROSOFT_CLIENT_ID, MICROSOFT_CLIENT_SECRET, MICROSOFT_TENANT (the Outlook connector's app, v4.107.2;
+  #   MICROSOFT_TENANT defaults to "common"; since v4.120.1 the same app serves each person's own Outlook mail,
+  #   Outlook calendar and OneDrive connections -- delegated Graph permissions offline_access, User.Read,
+  #   Mail.Read, Mail.Send, Calendars.Read, Calendars.ReadWrite, Contacts.Read, Files.Read; allow personal
+  #   Microsoft accounts if people connect personal Outlook.com accounts),
+  #   TWITTER_CLIENT_ID, TWITTER_CLIENT_SECRET,
+  #   N8N_WEBHOOK_SECRET (v4.31.0, optional -- signs/verifies n8n workflow webhooks)
+  #   ELEVENLABS_VOICE_ID (optional -- non-default ElevenLabs voice, TTS_PROVIDER=elevenlabs)
+  existingSecret: erezagent-secrets
+
+# ─── Worker ─────────────────────────────────────────────────────────────────
+
+worker:
+  enabled: true
+  image:
+    name: erezagent-worker
+    tag: ""
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    # Ceilings equal the Docker Compose defaults (WORKER_CPU_LIMIT=2, WORKER_MEM_LIMIT_MB=2048): the
+    # worker runs the scheduled jobs and the platform's own scans (bandit, pip-audit, secret scan).
+    limits:
+      cpu: 2000m
+      memory: 2Gi
+  # ARQ rewrites the Redis key arq:queue:health-check every ~30 s (TTL 31 s); both
+  # probes read it, so a wedged or dead poll loop is restarted. The first write
+  # follows start-up, which the startup probe allows 180 s for.
+  startupProbe:
+    periodSeconds: 10
+    failureThreshold: 18
+  livenessProbe:
+    initialDelaySeconds: 0
+    periodSeconds: 30
+    failureThreshold: 3
+  # In-flight jobs get this long to finish after SIGTERM (arq stops taking new
+  # jobs); job_timeout is 600 s, so a longer job is retried by the next worker.
+  terminationGracePeriodSeconds: 300
+  existingSecret: erezagent-secrets
+
+# ─── Frontend ────────────────────────────────────────────────────────────────
+frontend:
+  enabled: true
+  image:
+    name: erezagent-frontend
+    tag: ""
+  replicaCount: 2
+  port: 80
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+  autoscaling:
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 70
+  livenessProbe:
+    initialDelaySeconds: 5
+    periodSeconds: 20
+    failureThreshold: 3
+  readinessProbe:
+    initialDelaySeconds: 3
+    periodSeconds: 10
+    failureThreshold: 3
+
+# ─── NetworkPolicy ────────────────────────────────────────────────────────────
+networkPolicy:
+  # Recommended on any cluster whose CNI enforces NetworkPolicy (Calico, Cilium, Weave).
+  # Off by default only because it is inert (and can mislead) on CNIs that ignore it, and
+  # because egress to your external PostgreSQL/Redis is matched by port, not address.
+  enabled: false
+  ingressNamespace: ingress-nginx  # namespace where the ingress-controller pods run
+  # Sources of your own monitoring (Grafana, Alertmanager) allowed to reach the api pods on api.port, so they can
+  # send alerts to the internal route POST /api/internal/monitoring-alerts (with GRAFANA_ALERT_WEBHOOK_SECRET in
+  # the Secret). Each entry is one NetworkPolicy "from" peer: a namespaceSelector, a podSelector or both. Empty
+  # (the default) admits no one besides the ingress controller and the frontend pods. Example:
+  #   monitoringIngressFrom:
+  #     - namespaceSelector:
+  #         matchLabels:
+  #           kubernetes.io/metadata.name: monitoring
+  #       podSelector:
+  #         matchLabels:
+  #           app.kubernetes.io/name: grafana
+  monitoringIngressFrom: []
+  # Outbound ports the api and worker pods may use, besides 443 and 80, to reach the public mail server of
+  # a mailbox a person connects by IMAP: 993 to read, 465 or 587 to send. An empty list blocks IMAP at the
+  # network level (connecting then answers that the server could not be reached).
+  mailPorts:
+    - 993
+    - 465
+    - 587
+
+# ─── Ingress ─────────────────────────────────────────────────────────────────
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "120"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "120"
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"          # required for SSE
+    nginx.ingress.kubernetes.io/proxy-http-version: "1.1"
+    # Live voice conversation (WS /api/v1/voice/stream) needs no extra annotation: ingress-nginx passes the
+    # WebSocket upgrade on its own, and a conversation never stays silent longer than the 120 s above (it ends
+    # after 60 s without speech). Another ingress controller must pass the Upgrade and Connection headers.
+    # ingress-nginx rejects request bodies over 1m by default, which breaks document
+    # uploads, Build My Business bundles (TWIN_MAX_BUNDLE_MB, default 200) and the upload of a
+    # partner phone app (white label; one file of up to 256 MB plus its description, 257 MB in
+    # all). Keep this at or above the largest of them plus multipart overhead.
+    nginx.ingress.kubernetes.io/proxy-body-size: "260m"
+  host: erezagent.example.com
+  tls:
+    enabled: true
+    secretName: erezagent-tls
+
+# ─── PostgreSQL ──────────────────────────────────────────────────────────────
+# DISABLED BY DEFAULT: use an external PostgreSQL 16 that has the pgvector extension
+# available (migration 006 runs CREATE EXTENSION vector) and put its URL in the
+# erezagent-secrets Secret (DATABASE_URL; the app role's APP_DATABASE_URL comes from the
+# appDatabase block above). See KUBERNETES.md
+# "Step 3b -- Provide PostgreSQL and Redis". The Bitnami sub-chart below is NOT a supported default:
+#   - its image (bitnami/postgresql) has no pgvector, and the official pgvector image
+#     does not work with the Bitnami chart (different filesystem layout/entrypoint);
+#   - the default image tags it references (docker.io/bitnami/postgresql:<version>)
+#     are no longer published, so the pod cannot pull.
+# The block is kept only so an existing release that already runs the bundled database
+# can keep it: upgrading such a release with this default (false) REMOVES the
+# StatefulSet, so pass `--set postgresql.enabled=true` plus your own image overrides.
+postgresql:
+  enabled: false
+  auth:
+    database: erezagent
+    username: erezagent
+    existingSecret: erezagent-db-secret
+  primary:
+    # Required for ANY PostgreSQL that runs the migrations (also an external one):
+    # a fresh install takes several thousand relation locks across the migration
+    # run, so max_locks_per_transaction must be at least 256 (Postgres default 64).
+    extendedConfiguration: |-
+      max_locks_per_transaction = 256
+    persistence:
+      enabled: true
+      size: 20Gi
+      storageClass: ""
+    resources:
+      requests:
+        cpu: 250m
+        memory: 512Mi
+
+# ─── Redis ───────────────────────────────────────────────────────────────────
+# DISABLED BY DEFAULT for the same reason (the Bitnami redis image tags are no longer
+# published): point REDIS_URL in erezagent-secrets at a managed or self-run Redis 7.
+# If you do enable the sub-chart with an image you supply, authentication stays on;
+# create the Secret named below and use
+# redis://:<password>@<release>-redis-master:6379/0 as REDIS_URL.
+redis:
+  enabled: false
+  auth:
+    enabled: true
+    existingSecret: erezagent-redis-secret
+    existingSecretPasswordKey: redis-password
+  master:
+    persistence:
+      enabled: true
+      size: 4Gi
+  replica:
+    replicaCount: 0
+
+# ─── Connector Service ───────────────────────────────────────────────────────
+connector:
+  enabled: true
+  image:
+    name: erezagent-connector
+    tag: ""
+  replicaCount: 1
+  port: 8001
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    # Memory ceiling equals the Docker Compose one (512M).
+    limits:
+      cpu: 200m
+      memory: 512Mi
+  # The connector service serves no HTTP; it writes the Redis key
+  # heartbeat:connector_service every 30 s (TTL 90 s), which both probes read.
+  startupProbe:
+    periodSeconds: 10
+    failureThreshold: 12
+  livenessProbe:
+    initialDelaySeconds: 0
+    periodSeconds: 30
+    failureThreshold: 3
+  existingSecret: erezagent-secrets
+
+# ─── Security Service ────────────────────────────────────────────────────────
+securityService:
+  enabled: true
+  image:
+    name: erezagent-security
+    tag: ""
+  replicaCount: 1
+  port: 8002
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    # Memory ceiling equals the Docker Compose one (1536M): the scanners run in this container.
+    limits:
+      cpu: 1000m
+      memory: 1536Mi
+  # The security service serves no HTTP; it writes the Redis key
+  # heartbeat:security_service every 30 s (TTL 90 s), which both probes read.
+  startupProbe:
+    periodSeconds: 10
+    failureThreshold: 12
+  livenessProbe:
+    initialDelaySeconds: 0
+    periodSeconds: 30
+    failureThreshold: 3
+  existingSecret: erezagent-secrets
+
+# ─── Shared /repos storage (v4.4.0) ──────────────────────────────────────────
+# api, worker, and sandbox-executor all read/write the same project source
+# tree -- must be ReadWriteMany. Most default cloud block-storage classes
+# (EBS gp3, GCE PD, Azure Disk) do NOT support RWX; use an RWX-capable class
+# (NFS, EFS, Azure Files, Longhorn, etc.) or set enabled:false and manage
+# your own PVC named "<release>-repos".
+reposStorage:
+  enabled: true
+  accessMode: ReadWriteMany
+  size: 20Gi
+  storageClassName: ""       # empty = cluster default; override if it isn't RWX-capable
+
+# ─── Shared vault storage ────────────────────────────────────────────────────
+# Uploaded documents, email attachments and vault notes live in /vault.
+# api and worker read and write it from separate pods, so it must be
+# ReadWriteMany (NFS, EFS, Azure Files, Longhorn, etc.). Before upgrading an
+# existing release, check that your storage class supports ReadWriteMany.
+# Set enabled:false to skip the chart-managed PVC: set existingClaim to a PVC you
+# provision yourself, or leave it empty to use a per-pod emptyDir (not shared
+# between api and worker and lost on restart -- evaluation clusters only).
+vaultStorage:
+  enabled: true
+  accessMode: ReadWriteMany
+  size: 10Gi
+  storageClassName: ""       # empty = cluster default; override if it isn't RWX-capable
+  existingClaim: ""          # used only when enabled:false
+
+# ─── Shared generated-file storage ───────────────────────────────────────────
+# Creative assets, generated documents and persona images (one volume, one
+# subPath each). Also ReadWriteMany; enabled:false behaves like vaultStorage
+# above (existingClaim, or a per-pod emptyDir when empty).
+assetsStorage:
+  enabled: true
+  accessMode: ReadWriteMany
+  size: 10Gi
+  storageClassName: ""       # empty = cluster default; override if it isn't RWX-capable
+  existingClaim: ""          # used only when enabled:false
+
+# ─── Sandbox Executor (v4.4.0) ────────────────────────────────────────────────
+# The only workload in this chart with Docker authority (docker.sock via
+# hostPath). See sandbox-executor-deployment.yaml for the full security
+# rationale. Disabling this disables real project build/run/test/publish --
+# every other feature in the chart keeps working.
+sandboxExecutor:
+  enabled: true
+  image:
+    name: erezagent-sandbox-executor
+    tag: ""
+  port: 8080
+  projectsNetwork: erezagent_projects
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 1024Mi
+  livenessProbe:
+    initialDelaySeconds: 15
+    periodSeconds: 30
+    failureThreshold: 3
+  # The Secret that holds SANDBOX_EXECUTOR_INTERNAL_TOKEN (the application Secret, which api
+  # and worker read too). The chart copies only that key into <release>-sandbox-executor-token,
+  # the only Secret this pod receives.
+  existingSecret: erezagent-secrets
+  # Explicit value of SANDBOX_EXECUTOR_INTERNAL_TOKEN, for rendering where the Secret above cannot
+  # be read (helm template, --dry-run=client, Argo CD). It must equal the value api and worker read
+  # from that Secret. Empty: the chart copies it from the Secret and stops rendering when it cannot.
+  # Pass it with --set or a values file kept out of git; never commit a real token here.
+  internalToken: ""
+  # Per-spawned-project-container limits (matches Docker Compose's
+  # SANDBOX_CPU_LIMIT/SANDBOX_MEMORY_LIMIT_MB/SANDBOX_PIDS_LIMIT) --
+  # deliberately separate from this Deployment's own pod resources above.
+  limits:
+    cpu: 2
+    memoryMb: 2048
+    pids: 256
+  nodeSelector: {}
+  tolerations: []
+
+# ─── Doc Renderer (v4.32.0) -- DOCX/PPTX/PDF rendering boundary ───────────────
+docRenderer:
+  enabled: true
+  replicas: 1
+  image:
+    name: erezagent-doc-renderer
+    tag: ""
+  port: 8080
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: 1000m
+      memory: 2048Mi
+  livenessProbe:
+    initialDelaySeconds: 15
+    periodSeconds: 30
+    failureThreshold: 3
+  # The Secret that holds DOC_RENDERER_INTERNAL_TOKEN (the application Secret, which api and
+  # worker read too). The chart copies only that key into <release>-doc-renderer-token, the
+  # only Secret this pod receives.
+  existingSecret: erezagent-secrets
+  # Explicit value of DOC_RENDERER_INTERNAL_TOKEN, same rules as sandboxExecutor.internalToken.
+  internalToken: ""
+
+# ─── Data gateway -- the only pod that connects to a customer database ────────
+# Needed for data sources (PostgreSQL, Microsoft SQL Server, MySQL, MariaDB). Off by
+# default: turning it on needs DATA_GATEWAY_INTERNAL_TOKEN in the application Secret
+# (any long random value; api and worker read the same key).
+dataGateway:
+  enabled: false
+  replicas: 1
+  image:
+    name: erezagent-data-gateway
+    tag: ""
+  port: 8080
+  resources:
+    requests:
+      cpu: 100m
+      memory: 192Mi
+    limits:
+      cpu: 1000m
+      memory: 512Mi
+  livenessProbe:
+    initialDelaySeconds: 15
+    periodSeconds: 30
+    failureThreshold: 3
+  # The Secret that holds DATA_GATEWAY_INTERNAL_TOKEN (the application Secret, which api and
+  # worker read too). The chart copies only that key into <release>-data-gateway-token, the
+  # only Secret this pod receives.
+  existingSecret: erezagent-secrets
+  # Explicit value of DATA_GATEWAY_INTERNAL_TOKEN, same rules as sandboxExecutor.internalToken.
+  internalToken: ""
+  # What the pod may reach when networkPolicy.enabled is true.
+  egress:
+    # Database ports, on public addresses and on the private ranges listed below.
+    ports:
+      - 5432
+      - 3306
+      - 1433
+    # Private ranges that hold customer databases, for example ["10.20.0.0/16"]. Empty: no
+    # private address is reachable. List the narrowest range; never the cluster's own pod
+    # or service range.
+    privateRanges: []
+
+# ─── Cloudflare Tunnel connector (v4.5.0) ─────────────────────────────────────
+# OPTIONAL, off by default. Requires CLOUDFLARE_TUNNEL_TOKEN in
+# erezagent-secrets. Runs with hostNetwork:true, pinned to the same node as
+# sandbox-executor -- see cloudflared-deployment.yaml for why.
+cloudflared:
+  enabled: false
+  image:
+    name: cloudflare/cloudflared
+    tag: "2024.10.1"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+  existingSecret: erezagent-secrets
+  nodeSelector: {}
+
+# ─── Migrations job ─────────────────────────────────────────────────────────
+migrations:
+  enabled: true
+  image:
+    name: erezagent-api
+    tag: ""
+  existingSecret: erezagent-secrets

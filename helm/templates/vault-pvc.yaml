@@ -1,0 +1,24 @@
+{{- if .Values.vaultStorage.enabled }}
+# Shared /vault volume -- uploaded documents, email attachments and
+# vault notes. Must be ReadWriteMany: api and worker read and write it from
+# separate pods (a document uploaded through the api is processed by the
+# worker, and the other way round), exactly like the single vault volume both
+# containers share in the Docker Compose deployment. Without a shared volume
+# each pod would only see its own local copy, lost on every restart. Requires
+# a storage class that supports RWX (e.g. NFS, EFS, Azure Files, Longhorn).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Release.Name }}-vault
+  labels:
+    {{- include "erezagent.labels" . | nindent 4 }}
+spec:
+  accessModes:
+    - {{ .Values.vaultStorage.accessMode }}
+  {{- if .Values.vaultStorage.storageClassName }}
+  storageClassName: {{ .Values.vaultStorage.storageClassName }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.vaultStorage.size }}
+{{- end }}

@@ -1,0 +1,78 @@
+{{- if .Values.connector.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-connector
+  labels:
+    {{- include "erezagent.labels" . | nindent 4 }}
+    app.kubernetes.io/component: connector
+spec:
+  replicas: {{ .Values.connector.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "erezagent.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: connector
+  template:
+    metadata:
+      labels:
+        {{- include "erezagent.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: connector
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: connector
+          image: {{ include "erezagent.image" (dict "root" . "image" .Values.connector.image) }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.connector.port }}
+              protocol: TCP
+          # The update check's read-only token is for the api and worker only. The application Secret is
+          # shared, so an explicit empty value here wins over it.
+          env:
+            - name: EREZAGENT_DEPLOY_TOKEN
+              value: ""
+            # The one-time licence activation code is for the api and worker only.
+            - name: LICENSE_ACTIVATION_CODE
+              value: ""
+          envFrom:
+            - secretRef:
+                name: {{ .Values.connector.existingSecret }}
+            - configMapRef:
+                name: {{ .Release.Name }}-config
+          resources:
+            {{- toYaml .Values.connector.resources | nindent 12 }}
+          startupProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - "import os,sys,redis; r=redis.from_url(os.environ.get('REDIS_URL','redis://redis:6379/0')); sys.exit(0 if r.exists('heartbeat:connector_service') else 1)"
+            periodSeconds: {{ .Values.connector.startupProbe.periodSeconds }}
+            failureThreshold: {{ .Values.connector.startupProbe.failureThreshold }}
+          livenessProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - "import os,sys,redis; r=redis.from_url(os.environ.get('REDIS_URL','redis://redis:6379/0')); sys.exit(0 if r.exists('heartbeat:connector_service') else 1)"
+            initialDelaySeconds: {{ .Values.connector.livenessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.connector.livenessProbe.periodSeconds }}
+            failureThreshold: {{ .Values.connector.livenessProbe.failureThreshold }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            capabilities:
+              drop: ["ALL"]
+      securityContext:
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+{{- end }}

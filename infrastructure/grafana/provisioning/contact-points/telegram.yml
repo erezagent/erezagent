@@ -1,0 +1,48 @@
+apiVersion: 1
+
+# Fallback contact point: Grafana sends alerts straight to Telegram with TELEGRAM_BOT_TOKEN and
+# TELEGRAM_OWNER_CHAT_ID of the installation file. Since v4.121.0 it is used only when the installation file has
+# no GRAFANA_ALERT_WEBHOOK_SECRET (an installation not yet repaired by the upgrade); otherwise
+# alerting/contactpoints.yml sends every alert to the application, which tells the owner on the stored Telegram
+# connection and linked chat. This folder is not read by Grafana: the container start script copies this file
+# into alerting/ when it applies (docker-compose.yml, grafana `command`).
+#
+# v3.104.0 fix: this receiver's type was "email" pointed at a hardcoded
+# personal address -- named "Telegram" but never actually used Telegram at
+# all, despite TELEGRAM_BOT_TOKEN/TELEGRAM_OWNER_CHAT_ID already being passed
+# into the Grafana container specifically for this (docker-compose.yml).
+# All 6 provisioned alert rules could evaluate correctly but had no working
+# delivery channel. Grafana's native `telegram` receiver type consumes
+# bottoken/chatid directly.
+#
+# v4.20.0 fix: ${TELEGRAM_OWNER_CHAT_ID} is an all-digits value (e.g.
+# 123456789), and Grafana's own provisioning-file ${VAR} substitution
+# re-types the substituted value based on the *env var's own content* --
+# a numeric string becomes a JSON number -- regardless of how this source
+# file quotes the token; confirmed live that quoting chatid: "${...}" here
+# made no difference and Grafana kept crash-looping on every startup
+# ("cannot unmarshal number into Go struct field Config.chatid of type
+# string"). The quotes here are correct and kept for clarity, but the real
+# fix lives in docker-compose.yml's grafana `command`: it pre-renders this
+# file into a writable path with real shell substitution before Grafana
+# ever sees a ${...} token, so Grafana just reads an already-quoted plain
+# string with no internal expansion/re-typing involved.
+contactPoints:
+  - orgId: 1
+    name: Telegram-ErezAgent
+    receivers:
+      - uid: ea-telegram
+        type: telegram
+        settings:
+          bottoken: "${TELEGRAM_BOT_TOKEN}"
+          chatid: "${TELEGRAM_OWNER_CHAT_ID}"
+          parse_mode: None
+        disableResolveMessage: false
+
+policies:
+  - orgId: 1
+    receiver: Telegram-ErezAgent
+    group_by: ["alertname"]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 4h

@@ -1,0 +1,103 @@
+{{- if .Values.sandboxExecutor.enabled }}
+# Sandbox Executor (v4.4.0) -- the ONLY workload in this chart with Docker
+# authority. Mounts the node's /var/run/docker.sock via hostPath -- a real,
+# deliberate security tradeoff (equivalent to Docker Compose's own socket
+# mount, not a downgrade from it), not a mistake: this pod can control every
+# container on whichever node it lands on. Kept minimal on purpose (no LLM
+# calls, no business logic, no DB connection, no ErezAgent secrets beyond its
+# own internal auth token) specifically so that containment is real even
+# with the socket mounted. See 47_ENGINEERING_EXECUTION_CONTINUITY.md.
+#
+# Because of the hostPath mount this Deployment intentionally does NOT set
+# runAsNonRoot/allowPrivilegeEscalation:false the way every other workload in
+# this chart does -- talking to the node's Docker daemon requires it. Pin
+# this Deployment to trusted nodes with a nodeSelector/toleration in your own
+# values override if your cluster has a dedicated node pool for it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-sandbox-executor
+  labels:
+    {{- include "erezagent.labels" . | nindent 4 }}
+    app.kubernetes.io/component: sandbox-executor
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "erezagent.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: sandbox-executor
+  template:
+    metadata:
+      labels:
+        {{- include "erezagent.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: sandbox-executor
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        checksum/internal-token: {{ include "erezagent.sandboxExecutorToken" . | sha256sum }}
+    spec:
+      # RuntimeDefault seccomp only. Capabilities are deliberately not dropped here: this
+      # pod already holds the node's Docker socket (see the notes above), and a
+      # capability drop adds nothing against that authority while risking file-ownership
+      # operations on the shared /repos volume.
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.sandboxExecutor.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.sandboxExecutor.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: sandbox-executor
+          image: {{ include "erezagent.image" (dict "root" . "image" .Values.sandboxExecutor.image) }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.sandboxExecutor.port }}
+              protocol: TCP
+          env:
+            - name: PROJECTS_NETWORK
+              value: {{ .Values.sandboxExecutor.projectsNetwork | quote }}
+            # sandbox_executor/settings.py reads the token as INTERNAL_TOKEN (no env_prefix).
+            # It comes from this service's own Secret (internal-service-secrets.yaml), which
+            # holds nothing else: the application Secret is deliberately not mounted here.
+            - name: INTERNAL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-sandbox-executor-token
+                  key: SANDBOX_EXECUTOR_INTERNAL_TOKEN
+          envFrom:
+            - configMapRef:
+                name: {{ .Release.Name }}-config
+          resources:
+            {{- toYaml .Values.sandboxExecutor.resources | nindent 12 }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.sandboxExecutor.port }}
+            initialDelaySeconds: {{ .Values.sandboxExecutor.livenessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.sandboxExecutor.livenessProbe.periodSeconds }}
+            failureThreshold: {{ .Values.sandboxExecutor.livenessProbe.failureThreshold }}
+          volumeMounts:
+            - name: docker-sock
+              mountPath: /var/run/docker.sock
+            - name: repos
+              mountPath: /repos
+      volumes:
+        - name: docker-sock
+          hostPath:
+            path: /var/run/docker.sock
+            type: Socket
+        - name: repos
+          persistentVolumeClaim:
+            claimName: {{ .Release.Name }}-repos
+{{- end }}

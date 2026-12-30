@@ -1,0 +1,9 @@
+fastapi==0.136.3
+# Pinned explicitly, matching backend/api/requirements.txt (v4.72.0) -- fastapi
+# floats starlette transitively with no upper bound, and this file's own
+# fastapi==0.115.6 pin was pulling in starlette 0.41.3 (14 known CVEs) that
+# the same fix already closed in the main API backend.
+starlette==1.7.0
+uvicorn[standard]==0.34.2
+httpx==0.28.1
+pydantic==2.11.7

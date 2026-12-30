@@ -1,0 +1,66 @@
+{{- if .Values.migrations.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-migrations-{{ .Release.Revision }}
+  labels:
+    {{- include "erezagent.labels" . | nindent 4 }}
+    app.kubernetes.io/component: migrations
+  annotations:
+    # post-install, pre-upgrade -- NOT pre-install:
+    #  - A pre-install hook runs before this release's own ConfigMap and PVCs exist, so
+    #    its pod (envFrom: <release>-config) can never start on a first install.
+    #  - On a first install the api pods apply migrations themselves at start
+    #    (entrypoint.sh: alembic upgrade head), so they become Ready without this Job;
+    #    with `helm install --wait` this Job then runs once afterwards and confirms the
+    #    schema is at head.
+    #  - On an upgrade the ConfigMap and Secret already exist, so this Job runs first
+    #    (pre-upgrade) and migrates the database before the new pods roll out.
+    "helm.sh/hook": post-install,pre-upgrade
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: alembic
+          image: {{ include "erezagent.image" (dict "root" . "image" .Values.migrations.image) }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          # ensure_app_role.py first (a no-op without POSTGRES_APP_PASSWORD), so the app role exists
+          # and its grants cover the new tables before the new api pods roll out; then migrate.
+          command: ["sh", "-c", "python /app/ensure_app_role.py && python -m alembic upgrade head"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          env:
+            # The update check's read-only token is for the api and worker only.
+            - name: EREZAGENT_DEPLOY_TOKEN
+              value: ""
+            # The one-time licence activation code is for the api and worker only.
+            - name: LICENSE_ACTIVATION_CODE
+              value: ""
+          envFrom:
+            - secretRef:
+                name: {{ .Values.migrations.existingSecret }}
+            {{- with (include "erezagent.appDatabaseSecretName" .) }}
+            # optional: on the first upgrade to a chart version that adds this Secret it does not
+            # exist yet when this pre-upgrade hook runs; the api entrypoint reconciles the role then.
+            - secretRef:
+                name: {{ . }}
+                optional: true
+            {{- end }}
+            - configMapRef:
+                name: {{ .Release.Name }}-config
+{{- end }}

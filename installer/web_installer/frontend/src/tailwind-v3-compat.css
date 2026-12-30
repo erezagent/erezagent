@@ -1,0 +1,206 @@
+/*
+ * Tailwind CSS 3 behaviour that Tailwind CSS 4 changed, restored so that no screen renders differently
+ * after the upgrade. Each block says what v3 did. A block can be dropped once nothing relies on it
+ * (give the element an explicit utility instead).
+ */
+
+/* Tailwind 4 gates hover styles behind (hover: hover); Tailwind 3 applied them on every device. */
+@custom-variant hover (&:hover);
+
+/*
+ * Text-size line heights: Tailwind 3 gave text-xs..text-4xl a fixed rem line height; Tailwind 4 gives them a unitless
+ * ratio, so text nested inside a text-xs parent (with its own, different font size) inherited 16px before and a
+ * smaller scaled value now. Restore the Tailwind 3 values.
+ */
+@theme {
+  --text-xs--line-height: 1rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl--line-height: 2.5rem;
+}
+
+@layer base {
+  /* Default border colour was gray-200 (Tailwind 4: currentColor). */
+  *,
+  ::after,
+  ::before,
+  ::backdrop {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+
+  /* Default ring colour was blue-500/50 (Tailwind 4: currentColor); ring-offset colour white. */
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    --tw-ring-color: rgb(59 130 246 / 0.5);
+    --tw-ring-offset-color: #fff;
+  }
+
+  /* Placeholders were gray-400 (Tailwind 4: the current colour at 50%). */
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-gray-400);
+  }
+
+  /* Buttons showed the pointer cursor (Tailwind 4: default). */
+  button,
+  [role='button'] {
+    cursor: pointer;
+  }
+  :disabled {
+    cursor: default;
+  }
+
+  /* Text inputs, selects and textareas kept the browser's own background (Tailwind 4 makes it transparent). */
+  input:where(:not([type='button'], [type='reset'], [type='submit'])),
+  select,
+  textarea,
+  optgroup {
+    background-color: revert;
+  }
+
+  /* The file input's button was not reset (Tailwind 4 strips its border, padding, background and colour). */
+  ::file-selector-button {
+    margin: revert;
+    padding: revert;
+    border: revert;
+    border-radius: revert;
+    background-color: revert;
+    color: revert;
+    letter-spacing: revert;
+    opacity: revert;
+    /* `file:border` only set the width in Tailwind 3, so the browser's own border style (outset) applied. */
+    --tw-border-style: outset;
+  }
+
+  /* Form controls kept the browser's corner radius (Tailwind 4 squares them off). */
+  button,
+  input,
+  select,
+  optgroup,
+  textarea {
+    border-radius: revert;
+  }
+
+  /* Table cells, <option> and <dialog> kept the browser's own padding / margin (Tailwind 4 zeroes every element's). */
+  th,
+  td,
+  option {
+    padding: revert-layer;
+  }
+  dialog {
+    margin: revert;
+  }
+  [popover] {
+    margin: revert;
+    padding: revert;
+  }
+
+  /* Search inputs: native text-field look and inset focus outline (dropped by Tailwind 4). */
+  input[type='search'] {
+    appearance: textfield;
+    outline-offset: -2px;
+  }
+
+  /* Date / time inputs: Tailwind 4 flattens their inner fields; keep the browser's own layout. */
+  ::-webkit-date-and-time-value {
+    min-height: revert;
+    text-align: revert;
+  }
+  ::-webkit-datetime-edit {
+    display: revert;
+  }
+  ::-webkit-datetime-edit-fields-wrapper {
+    padding: revert;
+  }
+  ::-webkit-datetime-edit,
+  ::-webkit-datetime-edit-year-field,
+  ::-webkit-datetime-edit-month-field,
+  ::-webkit-datetime-edit-day-field,
+  ::-webkit-datetime-edit-hour-field,
+  ::-webkit-datetime-edit-minute-field,
+  ::-webkit-datetime-edit-second-field,
+  ::-webkit-datetime-edit-millisecond-field,
+  ::-webkit-datetime-edit-meridiem-field {
+    padding-block: revert;
+  }
+  ::-webkit-calendar-picker-indicator {
+    line-height: revert;
+  }
+}
+
+/*
+ * transition / transition-colors: Tailwind 4 also animates outline-color and the gradient colour variables, which
+ * made the keyboard focus ring fade in and gradients tween on hover. Tailwind 3's property lists, plus the
+ * individual transform properties that translate-*, rotate-* and scale-* now use instead of `transform`.
+ */
+@layer utilities {
+  .transition {
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, translate, scale, rotate, filter, backdrop-filter;
+  }
+  .transition-colors {
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+  }
+}
+
+/*
+ * space-y-* and divide-y: Tailwind 3 put the spacing on the TOP of every child after the first, with a selector
+ * specific enough to override that child's own margin/border; Tailwind 4 puts it on the BOTTOM of every child
+ * before the last, with zero specificity. The two only differ when a child has its own margin or border (or is
+ * styled by a rule of its own), which this app has in many places, so Tailwind 3's rules are re-created and
+ * Tailwind 4's are switched off.
+ */
+@utility space-y-* {
+  & > :not([hidden]) ~ :not([hidden]) {
+    --tw-space-y-reverse: 0;
+    margin-top: calc(var(--spacing) * --value(number) * calc(1 - var(--tw-space-y-reverse)));
+    margin-bottom: calc(var(--spacing) * --value(number) * var(--tw-space-y-reverse));
+  }
+}
+
+@utility space-y-px {
+  & > :not([hidden]) ~ :not([hidden]) {
+    --tw-space-y-reverse: 0;
+    margin-top: calc(1px * calc(1 - var(--tw-space-y-reverse)));
+    margin-bottom: calc(1px * var(--tw-space-y-reverse));
+  }
+}
+
+@layer utilities {
+  .divide-y > :not([hidden]) ~ :not([hidden]) {
+    --tw-divide-y-reverse: 0;
+    border-top-width: calc(1px * calc(1 - var(--tw-divide-y-reverse)));
+    border-bottom-width: calc(1px * var(--tw-divide-y-reverse));
+  }
+
+  .divide-gray-700\/50 > :not([hidden]) ~ :not([hidden]) {
+    border-color: rgb(55 65 81 / 0.5);
+  }
+  .divide-gray-800 > :not([hidden]) ~ :not([hidden]) {
+    border-color: rgb(31 41 55);
+  }
+  .divide-white\/5 > :not([hidden]) ~ :not([hidden]) {
+    border-color: rgb(255 255 255 / 0.05);
+  }
+  .divide-zinc-800 > :not([hidden]) ~ :not([hidden]) {
+    border-color: rgb(39 39 42);
+  }
+  .divide-zinc-800\/50 > :not([hidden]) ~ :not([hidden]) {
+    border-color: rgb(39 39 42 / 0.5);
+  }
+
+  /* Switch off Tailwind 4's own space-y-* / divide-* rules (same zero specificity, later in the layer, so they lose). */
+  :where([class*='space-y-'] > :not(:last-child)) {
+    margin-block-end: 0;
+  }
+  :where([class*='divide-'] > :not(:last-child)) {
+    border-top-width: 0;
+    border-bottom-width: 0;
+    border-color: var(--color-gray-200, currentcolor);
+  }
+}

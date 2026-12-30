@@ -1,0 +1,12 @@
+{
+  "_comment": "Every agreement version ever published and the SHA-256 of its text after the version line. A version's fingerprint never changes: a new text gets a new version, added here beside the old ones (never edited).",
+  "eula": {
+    "2026-12-27": "e9dad18079bddce02888ed0df414c5caf6e7caaddb13d53922fdde940febc75a"
+  },
+  "commercial": {
+    "2026-12-27": "46f920458e848880aa6c7a707144d5ef16a654cd0f6aa5479a13dd678cad7f06"
+  },
+  "privacy": {
+    "2026-12-27": "aacd80677c677832ff0ce8ca140712399b755b93c7d6998490c3cb17c2893170"
+  }
+}

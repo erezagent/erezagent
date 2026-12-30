@@ -1,0 +1,69 @@
+{{- if .Values.docRenderer.enabled }}
+# Doc Renderer (v4.32.0) -- renders already-resolved style + content into
+# real DOCX/PPTX/PDF files (docs/62_COMMUNICATION_INTELLIGENCE.md). Kept
+# minimal on purpose (no DB connection, no ErezAgent secrets beyond its own
+# internal auth token), the same posture as sandbox-executor above applied
+# to a different heavy dependency (LibreOffice) instead of Docker
+# authority -- unlike sandbox-executor, this pod needs no hostPath mount
+# and runs fully unprivileged.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-doc-renderer
+  labels:
+    {{- include "erezagent.labels" . | nindent 4 }}
+    app.kubernetes.io/component: doc-renderer
+spec:
+  replicas: {{ .Values.docRenderer.replicas }}
+  selector:
+    matchLabels:
+      {{- include "erezagent.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: doc-renderer
+  template:
+    metadata:
+      labels:
+        {{- include "erezagent.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: doc-renderer
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        checksum/internal-token: {{ include "erezagent.docRendererToken" . | sha256sum }}
+    spec:
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: doc-renderer
+          image: {{ include "erezagent.image" (dict "root" . "image" .Values.docRenderer.image) }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: http
+              containerPort: {{ .Values.docRenderer.port }}
+              protocol: TCP
+          env:
+            # doc_renderer/settings.py reads the token as INTERNAL_TOKEN (no env_prefix).
+            # It comes from this service's own Secret (internal-service-secrets.yaml), which
+            # holds nothing else: the application Secret is deliberately not mounted here.
+            - name: INTERNAL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-doc-renderer-token
+                  key: DOC_RENDERER_INTERNAL_TOKEN
+          resources:
+            {{- toYaml .Values.docRenderer.resources | nindent 12 }}
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.docRenderer.port }}
+            initialDelaySeconds: {{ .Values.docRenderer.livenessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.docRenderer.livenessProbe.periodSeconds }}
+            failureThreshold: {{ .Values.docRenderer.livenessProbe.failureThreshold }}
+{{- end }}
