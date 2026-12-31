@@ -1,6 +1,6 @@
 # ErezAgent -- Admin Guide
 
-**Current version: v5.1.0**
+**Current version: v5.2.0**
 
 This guide covers everything a platform owner or administrator needs to configure, operate, and
 govern ErezAgent. It's organized by administrative domain, not by release -- every feature is
@@ -1912,6 +1912,34 @@ runs on a license, which arrives in one of two ways:
   already connected keeps checking its license and upgrading as usual.
 - **A license file.** For a site without internet, or a license your vendor sends you directly. You paste the signed
   file under **Settings > Platform License > Enter License Key**.
+
+**Entering a license from the first screen (since 5.2.0).** Before the trial starts, the first screen offers two choices:
+**Start free trial** (30 days, no credit card) or **I have a license**. Choose **I have a license**, sign in as the system
+administrator, and enter the activation code or the license file (paste it, or upload it). The same panel is in
+**Settings > Platform License** and on the screen shown when the trial ends. If the installer already received your
+activation code, the first screen says the license is being connected; choose **Check now** if it takes longer than a
+minute. An interactive installation asks for the activation code once, after the other questions: it is optional,
+hidden while you type and never shown; press Enter to start with the trial instead.
+
+If the License Agreement for this installation has not been accepted yet, it is shown first after you sign in; accept
+it, and the license panel follows. Once a license has been installed, a free trial can no longer be started on that
+installation, also after the license ends: enter a renewed license instead.
+
+**When the free trial ends.** The screen says the trial has ended and that your data is kept. Full use returns as soon as
+a license is entered, from the same panel. Until then you can choose **Continue to read and export**: everything can
+be read, searched, exported and backed up, and new work waits. No AI model is called while the installation is limited,
+so no AI usage is charged to your provider keys.
+
+**Ask for a license.** During the trial (Settings > Platform License, and a link in the trial banner during the last 7
+days) and on the trial-ended screen, the system administrator can fill in a short request: name, company, e-mail and a
+message. Before anything is sent, the page shows exactly what will go to the vendor (those fields, the language and the
+installation ID; nothing about your business or usage), and it is sent only when you tick the consent box and press
+**Send**. If sending is not available, the page offers the same text as an e-mail to the vendor.
+
+**What your trial achieved.** The same places show a short card with what the trial did, counted from your own records:
+missions and tasks completed, approvals decided, setup milestones reached and verified AI savings. A figure with
+nothing recorded yet reads "Not enough data yet"; nothing is estimated. When nothing at all
+was recorded, the card is not shown.
 
 **A license provided by a partner (since v5.0.0).** If you bought ErezAgent through a partner (a distributor or
 reseller), your partner buys the license and assigns it to your e-mail address. Sign in to the customer portal with

@@ -1,6 +1,6 @@
 # ErezAgent -- User Guide
 
-**Version: v5.1.0**
+**Version: v5.2.0**
 
 > Your AI Company Operating System. One person. A full AI workforce. A command center that executes for you.
 
@@ -71,7 +71,7 @@ If the installer finds a settings file (`.env`) from an earlier installation, it
 
 **License Agreement (v5.0.2):** the installer asks you to accept the License Agreement before it installs anything. After an upgrade, or when a new version of the agreement comes out, the system administrator of the installation is asked to accept it once in the app; until then that administrator's changes are paused. Everyone else sees a short notice at the top of the page and keeps working as usual.
 
-**First login:** you'll see a trial activation screen (self-hosted evaluation). If you bought a license in the customer portal, the installer can take its one-time activation code (the **Activation code** field of the plan step), or an administrator enters it later under **Settings > License and installation**; the license then arrives online and is kept current by itself. A license file is pasted under Settings > Platform License > Enter License Key instead. Either is checked first and takes effect immediately, with no restart, and the trial screen no longer appears afterwards. The trial lasts 30 days, and a reminder appears in the app from 14 days before it ends. It is also emailed when an email provider is set up (the installer asks; see ADMIN_GUIDE.md section 15), and sent on Telegram when that is connected.
+**First login:** you'll see a screen with two choices: **Start free trial** (30 days, no credit card) or **I have a license**, which asks you to sign in as the system administrator and then takes an activation code or a license file right there. When the trial ends your data is kept, you can continue to read and export, and full use returns as soon as a license is entered. If you bought a license in the customer portal, the installer can take its one-time activation code (the **Activation code** field of the plan step), or an administrator enters it later under **Settings > License and installation**; the license then arrives online and is kept current by itself. A license file is pasted under Settings > Platform License > Enter License Key instead. Either is checked first and takes effect immediately, with no restart, and the trial screen no longer appears afterwards. The trial lasts 30 days, and a reminder appears in the app from 14 days before it ends. It is also emailed when an email provider is set up (the installer asks; see ADMIN_GUIDE.md section 15), and sent on Telegram when that is connected.
 
 **First-time checklist:**
 

@@ -177,7 +177,7 @@ under **Only me** (since v4.120.1; owners only before). No new variable is neede
 is verified against it (or through the certificate chain inside the file after a vendor key rotation), so nothing needs to
 be set. Change it only to trust a different issuer. Since v4.120.0 a license bought in the customer portal arrives online: connect
 the installation once with the activation code in Settings > License and installation (or set `LICENSE_ACTIVATION_CODE` before the
-first start; it is used once), and it checks its license about once a day while `LICENSE_SYNC=on`. For a site without internet set
+first start; it is used once; an interactive installation also asks for it, and **I have a license** on the first screen takes it too), and it checks its license about once a day while `LICENSE_SYNC=on`. For a site without internet set
 `LICENSE_SYNC=off` and paste a signed license file in Settings > Platform License. Either way the license is stored in the
 `license_data` volume, so it survives restarts and upgrades; leave `LICENSE_FILE_PATH` blank unless you provide the file yourself.
 Leave `LICENSE_TEST_NOW` blank.

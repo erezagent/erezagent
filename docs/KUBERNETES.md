@@ -1,6 +1,6 @@
 # ErezAgent -- Kubernetes Deployment Guide
 
-**Helm chart version:** 5.1.0 | **App version:** 5.1.0
+**Helm chart version:** 5.2.0 | **App version:** 5.2.0
 
 ---
 

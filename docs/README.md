@@ -1,6 +1,6 @@
 ErezAgent -- AI Company Operating System
 
-**Version 5.1.0** -- what changed in each release is in the [release notes](CHANGELOG.md).
+**Version 5.2.0** -- what changed in each release is in the [release notes](CHANGELOG.md).
 
 ---
 
@@ -216,10 +216,10 @@ Images take about 20 GB with the previous version kept for rollback, and about 1
 The easiest way to get ErezAgent running. Download the binary for your platform -- a browser wizard opens at `http://localhost:7373` and guides you through every step.
 
 **Download from the release folder `https://downloads.erezagent.com/releases/<version>/`:**
-- `ErezAgent-Setup-5.1.0.exe` -- Windows 10 (22H2) / Windows 11 / Server 2022 and 2025
-- `ErezAgent-Setup-5.1.0-macos-apple-silicon` -- macOS 13+ on Apple Silicon (M1 and later)
-- `ErezAgent-Setup-5.1.0-macos-intel` -- macOS 13+ on Intel
-- `ErezAgent-Setup-5.1.0-linux` -- Ubuntu 22.04+ / Debian 12+ / current Fedora (x86_64, glibc 2.35 or newer; on RHEL, AlmaLinux and Rocky Linux 9 use `install.sh`)
+- `ErezAgent-Setup-5.2.0.exe` -- Windows 10 (22H2) / Windows 11 / Server 2022 and 2025
+- `ErezAgent-Setup-5.2.0-macos-apple-silicon` -- macOS 13+ on Apple Silicon (M1 and later)
+- `ErezAgent-Setup-5.2.0-macos-intel` -- macOS 13+ on Intel
+- `ErezAgent-Setup-5.2.0-linux` -- Ubuntu 22.04+ / Debian 12+ / current Fedora (x86_64, glibc 2.35 or newer; on RHEL, AlmaLinux and Rocky Linux 9 use `install.sh`)
 
 The folder also holds `SHA256SUMS`, the installer archive `erezagent-deploy-<version>.zip` and `manifest.json`, the release information signed by the vendor. The installer is not signed yet, so Windows SmartScreen or macOS Gatekeeper may ask you to confirm the first time you open it (SmartScreen: **More info**, then **Run anyway**; macOS: right-click the file and choose **Open**). The wizard opens at the first free address from `http://localhost:7373` to `http://localhost:7380` (use the link the installer opens). If the folder already holds a settings file, the wizard asks whether to keep it and review it, or start over.
 
@@ -468,6 +468,7 @@ Claude Haiku synthesises all domain data into a 3-4 sentence executive assessmen
 
 | Version | What shipped |
 |---|---|
+| **v5.2.0** | **Minor** -- **A 30-day free trial without codes, license entry from the first screen, no AI usage after the trial** -- start the free trial or enter your license from the first screen, and the installers ask for an optional activation code; license time keeps running when the computer's clock is changed; when the trial ends the installation goes into limited mode instead of locking, your data stays readable, exportable and recoverable, no AI model is used and running work waits until a license is entered; ask for a license from the app and see what your trial achieved; time corrections for a customer wait for the owner's approval; the web app and projects built for you move to Node.js 24. Two database updates |
 | **v5.1.0** | **Minor** -- **Skills that reach the right agents, a live operations view, dated reference figures** -- every skill reaches the agents of its department on its own, on a new installation and after an upgrade; 25 new skills open features you already have to agents and connected MCP clients; Israel-market finance, legal and marketing skills calculate from dated official figures with their source, updated daily by a signed update; personal career, tax and benefits skills private to you; Agent Network opens on a live view of departments, agents and their work; each workspace and venture can have its own main market; skill answers follow your language. Six database updates and one optional setting the upgrade adds on its own |
 | **v5.0.4** | **Patch** -- **License Agreement, Search Console and wholesale improvements** -- the instance administrator accepts the License Agreement once in the app (the emergency stop always works), acceptance details are the administrator's, the daily Search Console read is more dependable, wholesale requests are one per subject with totals per currency, and a partner's license assignment is an invitation the customer accepts. Two database updates and one setting the upgrade adds on its own |
 | **v5.0.3** | **Patch** -- **A more reliable release check** -- nothing changes in how ErezAgent works; a check that runs before every release no longer fails by chance. No database update and no new setting; upgrading from 5.0.2 is optional |

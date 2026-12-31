@@ -90,7 +90,7 @@ third-party images as separate containers.
 | playwright-mcp (optional `mcp` profile; the small access front of the browser service) | `python:3.12.14-slim` | Python Software Foundation License |
 
 The ErezAgent images are built on these base images: `python:3.12.14-slim` (Python Software Foundation
-License), `node:20.20.2-alpine` (MIT) and `nginx:1.31.6-alpine` (BSD-2-Clause) for the web frontend,
+License), `node:24.24.0-alpine` (MIT) and `nginx:1.31.6-alpine` (BSD-2-Clause) for the web frontend,
 `docker:27.5.1-cli` and `docker/buildx-bin:0.19.3` (Apache-2.0) for the sandbox executor, and, for the
 sandbox utility images, `eclipse-temurin:17.0.20_8-jdk-jammy` (GPL-2.0 with the Classpath Exception) and
 `mcr.microsoft.com/playwright/python:v1.62.0-jammy` (Apache-2.0). Operating-system packages inside

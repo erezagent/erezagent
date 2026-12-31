@@ -1,6 +1,6 @@
 # ErezAgent -- Deployment Guide
 
-**Version: v5.1.0**
+**Version: v5.2.0**
 
 This guide covers deploying ErezAgent in production environments: single-server Docker, reverse proxy with SSL, cloud VM, and multi-tenant setup.
 

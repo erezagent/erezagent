@@ -1,6 +1,6 @@
 # MSP Guide -- Running ErezAgent for Multiple Clients
 
-**Version: v5.1.0**
+**Version: v5.2.0**
 
 This guide is for Managed Service Providers running ErezAgent for multiple clients, or as a
 white-label service desk. It's organized by topic, not by release -- every capability is described
@@ -638,6 +638,10 @@ full in `ADMIN_GUIDE.md` section 11.
   (`LICENSE_SYNC=off`). An installation that cannot reach the license server keeps working for 30 days, shows
   notices for 30 more days and then runs in a limited mode in which its data can still be read, exported and backed
   up. White label and the partner phone app are add-ons of the license (section 4).
+  Since 5.2.0 a client installation's first screen offers **Start free trial** or **I have a license**: with the
+  second, the client's system administrator signs in and enters the activation code or the license file right there.
+  An interactive installation also asks for the code (optional, hidden; Enter skips it). When a client's free trial
+  ends, its data is kept and can still be read and exported, and full use returns as soon as a license is entered.
 - **Licensing Department** (Revenue & CRM group) is the platform-owner tool for distributing
   ErezAgent to your own customers: issue and track customer licenses, monitor activations, and
   review license events. **Platform Licenses** (its owner-only tab) is where you issue unlimited or

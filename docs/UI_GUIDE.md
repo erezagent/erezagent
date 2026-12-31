@@ -1,6 +1,6 @@
 # ErezAgent -- UI Guide
 
-**Version: v5.1.0**
+**Version: v5.2.0**
 
 This guide explains every screen in ErezAgent: what it does, when to use it, and what actions are available. Use this as your reference when navigating the system.
 

@@ -13,6 +13,43 @@ PATCH version   corrections and small improvements
 
 ---
 
+## [v5.2.0] -- 2026-12-31
+
+### Added
+
+- **Start your trial or enter your license from the first screen.** The first screen offers two choices: **Start free trial** (30 days, no credit card) or **I have a license**. With **I have a license**, sign in as the system administrator and enter your activation code or your license file (paste it or upload it) right there. The same panel is in **Settings > Platform License** and on the screen shown when the trial ends. If the installer already received your activation code, the first screen says your license is being connected; choose **Check now** if it takes longer than a minute.
+- **The installers ask for the activation code.** A new installation with someone at the keyboard asks once, after the other questions, for the optional activation code. It is hidden while you type and never shown; press Enter to start with the free trial instead. Unattended installations, an existing settings file and a code given on the command line are not asked. The web installer and the installers' closing lines point to **I have a license** on the first screen.
+- **Ask for a license.** During the trial (**Settings > Platform License**, and a link in the trial banner in the last 7 days) and on the trial-ended screen, the system administrator can send a short license request: name, company, e-mail and a message. Before anything is sent, the page shows exactly what will go to the vendor -- those fields, the language and the installation ID, nothing about your business or usage. It is sent only after you tick the consent box and press **Send**. If sending is not available, the page offers the same text as an e-mail.
+- **What your trial achieved.** A short card shows what the trial did, counted from your own records: missions and tasks completed, approvals decided, setup milestones reached and verified AI savings. A figure with nothing recorded yet reads "Not enough data yet"; nothing is estimated. When nothing at all was recorded, the card is not shown.
+- **Website leads show where the visit started.** A lead from the website records the page the visit started on, beside the page the form was on. Only the path of the page is kept, never a query string or another site's address; a value that is not a page path is left out and the lead is still saved. The owner's e-mail about a new lead shows the landing page, the visitor's segment in the owner's language and the campaign in one line. The website can also send a license request with the customer's installation ID, and the lead's notes and the owner's e-mail name the request and the installation.
+
+### Changed
+
+- **License time keeps running.** License time now keeps running while the installation runs. Setting the computer's clock back, or stopping it, no longer pauses a license or the free trial. Time while the computer is switched off is not counted. Restoring an older recovery point inside the app keeps the license time the installation had already reached.
+- **When the free trial ends, ErezAgent goes into limited mode instead of locking the screen.** You can still sign in, read, search, export, back up and recover your data, and choose **Continue to read and export** from the trial-ended screen. New work waits until a license is entered. The screen says the trial has ended and that your data is kept, and the License page and the phone app explain it in their own words, with what still works and what to do next.
+- **No AI usage after the trial ends.** While ErezAgent is in limited mode, and also while its license state cannot be checked, no AI model is used at all, so no AI usage is charged to your provider keys. This covers chat and voice, agents, routines, image generation, speech, local models and web searches. Work that was running when the trial ended waits, and it continues by itself when a license is entered.
+- **One free trial per installation.** Once a license has been installed, a free trial can no longer be started on that installation, also after the license ends or its file is removed; the installation stays in limited mode until a renewed license is entered. The trial's start and end dates come from one place, so the screens, reminders and plan limits always agree.
+- **The License Agreement comes first.** If the License Agreement has not been accepted yet, the system administrator sees it right after signing in, before entering a license or starting the trial, and the license panel follows the acceptance.
+- **Time corrections wait for your approval.** On the installation that signs licenses, asking for a time correction for a customer no longer signs it at once. The request waits on the Approvals page; the owner approves it in the web app, and only then is the correction signed, once. Chat, voice, Telegram, WhatsApp and the phone app show the request but cannot approve it. The "Time correction for a customer" card shows each request with its status, a link to its approval while it waits, and the signed correction to copy or download for the seven days it stays valid. A request whose approval was decided without a signature no longer holds up a new request for the same installation. A correction approved but not signed at the time of a recovery point is listed among the items to review after recovery, and it is signed only if the owner chooses **Sign now**.
+- **Website lead addresses are kept short.** The referring address of a lead is kept as its site and page only; any query string, user name or password in it is no longer stored. The Telegram message about a new lead is unchanged.
+- **Up-to-date building blocks.** Several third-party components of the web app and the phone app were updated to their latest security releases. The web app is now built with Node.js 24, because Node.js 20 no longer receives security updates. Projects that are built and tested for you now use Node.js 24 instead of Node.js 20.
+- **Privacy.** The e-mail address of the person who started the free trial is no longer written to the logs. It is included in that person's data export and removed when their data is erased.
+- **Languages.** The messages shown when a trial cannot be started, the limited-mode message after the trial ends, the license request and the trial results card are available in English, Hebrew and Arabic.
+
+### Fixed
+
+- **A license or answer from the test license service** is never accepted by a production installation.
+- **Goals stated on the last day of a period.** Saying "this quarter", "this month" or "this year" on the last day of that period now sets the end of the next one, as "the end of the year" already did on 31 December. Before, the goal was left without a deadline and the assistant asked for one again.
+
+### Upgrade notes
+
+- Installs over v4.119.0 or newer. The upgrade adds two database updates (System Health shows migration head 734). Nothing needs to be edited.
+- The `EREZAGENT_INSTALL_DATE` setting is no longer used. You can leave it in your `.env` file; it is ignored.
+- An installation whose free trial already ended before the upgrade opens in limited mode after it: your data stays readable and exportable, and full use returns when a license is entered.
+- After the upgrade, the first project task prepares the updated build environment once, so that task can take a few minutes longer. Current projects build as before. If a project depends on an old Node.js version, update its packages.
+
+---
+
 ## [v5.1.0] -- 2026-12-29
 
 ### Added

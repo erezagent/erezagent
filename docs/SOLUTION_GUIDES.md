@@ -1,6 +1,6 @@
 # Solution Guides -- ErezAgent for Specific Industries
 
-**Version: v5.1.0**
+**Version: v5.2.0**
 
 For a full history of what's shipped and when, see the release notes (CHANGELOG.md) that come with every release.
 
