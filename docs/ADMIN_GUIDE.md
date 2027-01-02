@@ -1,6 +1,6 @@
 # ErezAgent -- Admin Guide
 
-**Current version: v5.2.0**
+**Current version: v5.3.0**
 
 This guide covers everything a platform owner or administrator needs to configure, operate, and
 govern ErezAgent. It's organized by administrative domain, not by release -- every feature is
@@ -2830,12 +2830,15 @@ A few pointers relevant to administrators specifically:
   (`--with-android` / `-WithAndroid`, or the install prompt), when it is already in use, or automatically the first
   time an Android app is built, and not again while its toolchain is unchanged -- see `docs/DEPLOYMENT_GUIDE.md` for the real
   `/dev/kvm` hardware-acceleration prerequisite (Android builds still work without it, just slower).
-  Generated apps use Expo SDK 57 (React Native 0.86, Android API 36 toolchain); an Android build image left
+  Generated apps use Expo SDK 58 (React Native 0.88, Android API 37 toolchain); an Android build image left
   over from an earlier release is detected as out of date and rebuilt on the next Android build (10-20 minutes)
   if the upgrade could not pull the current one.
   Signing-credential management is owner-only: `POST /api/mobile/projects/{project_id}/signing`
   stores a project's Android keystore Fernet-encrypted at rest and tenant-isolated; every read
   returns only a `fingerprint_sha256`, never the raw key.
+- **Upgrading to v5.3.0 (the phone app for running the business):** version 5.3.0 installs over v4.119.0 or newer. Upgrade from **Settings > System Updates** or with the upgrade script as usual. Three database updates run by themselves and add no business rows; System Health then shows migration head 737. There is no new setting and nothing to edit. After the upgrade, people download the phone app again from **Settings > Mobile App** and install it over the current one; it keeps its data. The new app is about 70 MB smaller because it plays the getting-started videos from your installation (the address people sign in to), which a reverse proxy in front of the web app already passes through. A partner phone app must be built again with 5.3.0 and uploaded (see "A partner phone app instead of the standard one"). Mobile projects built for you now use the newer Expo version; the first Android build after the upgrade may prepare the updated build environment once if the upgrade could not pull it.
+- **Upgrading to v5.2.0 (a 30-day free trial, license entry from the first screen, limited mode):** version 5.2.0 installs over v4.119.0 or newer. Two database updates run by themselves; System Health then shows migration head 734. Nothing needs to be edited. The `EREZAGENT_INSTALL_DATE` setting is no longer used; you can leave it in `.env`, it is ignored. An installation whose free trial already ended before the upgrade opens in limited mode: its data stays readable and exportable, and full use returns when a license is entered. The first project task after the upgrade prepares the updated build environment once, so it can take a few minutes longer; if a project depends on an old Node.js version, update its packages.
+- **Upgrading to v5.1.0 (skills for every department, reference figures):** version 5.1.0 installs over v4.119.0 or newer. Six database updates run by themselves; System Health then shows migration head 732. The upgrade scripts add one optional setting, `COMPANY_MARKET`, empty; nothing needs to be edited (on Kubernetes the same setting is the optional value `configMap.COMPANY_MARKET`). An Israeli company whose main market was never chosen sees one notice inviting the owner to choose it in **Platform Management > Localization**. The installation fetches the signed reference figures from `downloads.erezagent.com` once a day, the address it already uses to check for updates; without internet it keeps the figures it has, and the administrator can enter new ones by hand.
 - **Upgrading to v5.0.4:** version 5.0.4 installs over v4.119.0 or newer. It adds two database updates (System Health shows migration head 726) and the setting `EREZAGENT_EULA_ACCEPTED_SHA256`, which the upgrade scripts add on their own. After the upgrade, if the License Agreement has not been accepted for this installation yet, the instance administrator accepts it once on the agreement page; until then their changes are paused (signing in, the emergency stop and the pause of automatic AI work stay available) and everyone else keeps working. Upgrading from 5.0.3 is recommended.
 - **Upgrading to v5.0.3:** version 5.0.3 installs over v4.119.0 or newer, like 5.0.2. There is no database update and no new setting, and System Health keeps showing migration head 724. Nothing changes in how the product works; upgrading from 5.0.2 is optional.
 - **Upgrading to v5.0.2 (accepting the License Agreement, wholesale tax settings, security reporting):** version 5.0.2 installs over v4.119.0 or newer, like 5.0.0. Upgrade from **Settings > System Updates** or with the upgrade script as usual. Two database updates run by themselves; they add no business rows and a rollback undoes them. System Health then shows migration head 724. After the upgrade, the system administrator of the installation is asked once, in the web app or the phone app, to read and accept the License Agreement; everyone else sees a short notice and keeps working as usual. The **License Agreement** section of **Settings** shows who accepted which version, when and how. The installers now ask for the acceptance before they install or recover and write it to four new `.env` keys (`EREZAGENT_EULA_ACCEPTED_VERSION`, `EREZAGENT_EULA_ACCEPTED_AT`, `EREZAGENT_EULA_ACCEPTED_BY`, `EREZAGENT_EULA_ACCEPTED_CHANNEL`); the upgrade adds the four keys empty and leaves them empty, because the acceptance of an upgraded installation is given in the app. Do not fill them in by hand. A vendor that sells through partners records the accountant's tax answers on the new **Tax settings** view of Wholesale before partners can buy on credit.
@@ -4356,8 +4359,11 @@ app and follows two steps:
    `erezagent.apk` from this server. Android asks whether the browser may install apps: open the settings it offers,
    allow installing apps from this source for the browser, go back and tap **Install**. Android may note that the app
    does not come from an app store; it comes from your own ErezAgent server.
-2. **Connect it.** Open the app and enter the server address shown in step 2 on the sign-in screen. Set the address there
-   to your public HTTPS address if people reach the server under another name; the app connects over HTTPS only.
+2. **Connect it.** Scan the second code with the phone's camera once the app is installed: the app opens, asks
+   **Connect to** the server's address and, after **Connect**, the person signs in as usual. The **Connect link** under the
+   code does the same when it is opened on the phone, and the address can still be typed on the sign-in screen. Set the
+   address in step 2 to your public HTTPS address if people reach the server under another name; the app connects over
+   HTTPS only, so no code or link is shown for an address that does not start with `https://`.
 
 What an administrator should know:
 
@@ -4368,8 +4374,23 @@ What an administrator should know:
   holds none of your data, settings or keys. Only `/app/erezagent.apk` and `/app/erezagent.json` exist under `/app/`.
 - **Updates.** Each upgrade of ErezAgent brings the app of the new version. Every version is signed with the same key, so
   installing it over the previous one keeps the app's data. After an upgrade, people download the app again from the card.
+- **The getting-started videos (since 5.3.0)** are not part of the app: the app plays them from the server it is signed in
+  to, at `/videos/`, the same files the web app plays. A video watched once also plays without a connection.
+- **What people find in the app (5.3.0).** An executive Today with pinned figures, a venture selector, the Action Center,
+  website requests and demo bookings, Workforce and missions, Money, Recovery status for the owner, Report this answer,
+  light and dark appearance, widgets and a Quick Settings tile. The User Guide describes each one. A reported AI answer
+  stays on your installation and is read by the workspace owner on the phone. Each person's Today layout is kept with
+  their account, exported with their data and removed when their data is erased.
+- **Notices about approved work (5.3.0).** The person who approved an action gets a notice when it fails or its outcome
+  is not known, and owners and operators get one when a mission becomes blocked. Quiet hours and each person's channel
+  settings apply; nothing is sent during a recovery hold or while the emergency stop is on.
 - **"The phone app is not included in this installation yet."** That version of ErezAgent shipped without the app; it
   arrives with a later update (Settings, System Updates). Nothing needs to be configured.
+- **The connect link** has the form `erezagent://connect?server=https://your-server` (the address is encoded). It carries
+  the server address and nothing else: no password, token or code, so it is safe to send by e-mail or chat. The app
+  accepts it only with an `https://` address without sign-in details and with no other parameter, always asks the person
+  to confirm the address, and never moves a person who is signed in to another server. A partner phone app opens the
+  same link.
 - **iPhone** is not available yet; the card says so.
 - With your own reverse proxy or ingress in front of the frontend, pass `/app/` through unchanged. The shipped Caddy file
   and Helm chart already do.
@@ -4386,7 +4407,8 @@ administrator uploads both in **Settings, Mobile App**, under **Partner phone ap
   received them. The app file can be up to 256 MB.
 - **Version.** The app must be at least the version of this installation, and not older than the partner app already
   uploaded: a phone does not take an older app as an update. After you upgrade the installation, the app you uploaded
-  before stays offered until you upload the build of the new version.
+  before stays offered until you upload the build of the new version. Since 5.3.0 the app must also not ask to start
+  when the phone starts, so ask your provider for a build of 5.3.0 or newer; an earlier build is not accepted.
 - **Your package id.** When your license names the package id of your partner app, only an app with exactly that
   package id is accepted, also on the first upload; if your provider changes it, your next license brings the new one.
   When your license names none, the first upload sets the package id of this installation's partner app. Either way

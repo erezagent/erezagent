@@ -1,6 +1,6 @@
 # MSP Guide -- Running ErezAgent for Multiple Clients
 
-**Version: v5.2.0**
+**Version: v5.3.0**
 
 This guide is for Managed Service Providers running ErezAgent for multiple clients, or as a
 white-label service desk. It's organized by topic, not by release -- every capability is described
@@ -233,7 +233,10 @@ nothing else changes. The full list of fields and where they show is in the Admi
 **A phone app under your own name.** With the **partner phone app** add-on (it needs white label), you receive an
 Android app built under your name and signed with your own certificate. Upload it in **Settings, Mobile App >
 Partner phone app** with **Check and upload**; the installation then offers that app to its people. **Back to the
-standard app** offers the ErezAgent app again.
+standard app** offers the ErezAgent app again. Build the partner app again with every release and upload it after the
+client's upgrade. With 5.3.0 this is required: a partner app built for an earlier version is not accepted by a 5.3.0
+installation (the new app no longer asks to start when the phone starts), and the app uploaded before stays offered
+until the new build is uploaded.
 
 ### Installers under your own name (since v4.120.0)
 
@@ -529,6 +532,12 @@ files you extracted are the ones installed in the client's distribution.
 **Installing a client (v4.113.0).** Every installer (`install.sh`, `install.ps1`, `setup.py` and the web installer) now keeps an existing `.env` and asks the questions again with the client's own values as the answers (Enter keeps a value; generated secrets are never asked or replaced), or starts over with a new file and saves the old one as `.env.backup-<date and time>`. A second ErezAgent installation on the same Docker engine is noticed before anything changes, so give each client its own machine or its own Docker project. If an upgrade fails and the previous version cannot start, the way back is the recovery point taken before it: store it outside the installation, run `docker compose down -v` in the client's folder, unpack the release into a new empty folder and run `bash install.sh --recover` (Windows: `.\install.ps1 -Recover`). On a Windows client (Windows 10 22H2, Windows 11, Windows Server 2022 or 2025, x64 with virtualization turned on) the installer sets everything up itself: it turns on WSL 2, creates ErezAgent's own Linux distribution with Docker Engine and sets ErezAgent to start with Windows; Docker Desktop is not needed. The macOS installer is one file for each processor (`-macos-apple-silicon` and `-macos-intel`).
 
 **Installing a Windows client (v4.119.0).** A new Windows installation runs in WSL 2 (see above); give the installer the client's data folder with `-DataLocation` or the web installer's **Data folder** field when the system drive is small (at least 60 GB free on that drive). To install for a client from settings you prepared, give the installer a `.env` (`install.ps1 -EnvFile <path>`, the web installer's **Settings file to start from**, or on Linux a `.env` copied into the install folder first): every value you set is kept, the rest is filled in with new passwords and keys, and the original file is never changed. A client that already runs ErezAgent on Docker Desktop keeps working there and is upgraded from its own folder as before. To move such a client to WSL 2, take a recovery point if its data may be needed, keep its `.env`, run `docker compose down` in its folder and install this release with that `.env`; the new installation starts with empty data unless you restore the recovery point, the owner account and an installed license are set up again, and a new trial period starts. Until you remove the old data volumes, `docker compose up -d` in the old folder brings the old installation back. Updating WSL briefly stops whatever runs in WSL on that computer, such as the client's Docker Desktop containers: an unattended install refuses to do it and asks you to run `wsl --update --web-download` at a time agreed with the client.
+
+**Upgrading a client to v5.3.0 (the phone app for running the business).** Version 5.3.0 installs over v4.119.0 or newer. Three database updates run by themselves and add no business rows; there is no new setting and nothing to configure. Tell the client's people to download the phone app again from **Settings > Mobile App**: it is about 70 MB smaller, plays the getting-started videos from the client's own installation, and brings an executive Today, the Action Center, website requests and demo bookings, Workforce and missions, Money, Report this answer, light and dark appearance, connection by a scanned code, widgets and a Quick Settings tile. For a client with a partner phone app, build the app with 5.3.0 and upload it after the upgrade. After the upgrade System Health shows 5.3.0 and migration head 737.
+
+**Upgrading a client to v5.2.0 (a 30-day free trial, license entry from the first screen).** Version 5.2.0 installs over v4.119.0 or newer. Two database updates run by themselves; nothing needs to be edited, and `EREZAGENT_INSTALL_DATE` is no longer used (it can stay in `.env`). A client whose free trial already ended before the upgrade opens in limited mode: data stays readable and exportable, and full use returns when a license is entered. After the upgrade System Health shows 5.2.0 and migration head 734.
+
+**Upgrading a client to v5.1.0 (skills for every department, reference figures).** Version 5.1.0 installs over v4.119.0 or newer. Six database updates run by themselves; the upgrade adds one optional setting, `COMPANY_MARKET`, empty. The installation fetches the signed reference figures from `downloads.erezagent.com` once a day. After the upgrade System Health shows 5.1.0 and migration head 732.
 
 **Upgrading a client to v5.0.4.** Version 5.0.4 installs over v4.119.0 or newer. It adds two database updates and one setting that the upgrade scripts add on their own. If the client's License Agreement has not been accepted yet, the client's instance administrator accepts it once after the upgrade; until then their changes are paused. For an unattended upgrade, record the acceptance with the installer options as before. Upgrading from 5.0.3 is recommended.
 

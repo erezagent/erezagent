@@ -1,6 +1,6 @@
 # Solution Guides -- ErezAgent for Specific Industries
 
-**Version: v5.2.0**
+**Version: v5.3.0**
 
 For a full history of what's shipped and when, see the release notes (CHANGELOG.md) that come with every release.
 
@@ -321,7 +321,7 @@ Check your real costs at any time: **Token & ROI** shows every dollar spent and 
 0. Complete **Company Foundation**: your company's identity and the promise you make to your customers. Sales drafts, lead scoring and business pattern analysis describe your company from it.
 1. Open **Settings > Branding** as the instance administrator: set the product name, the short name, the e-mail sender name, the accent colors for the light and the dark appearance, the logos and the icon, and choose whether customer pages show the "Powered by" line. The preview shows both appearances, and the readability checks must pass before the colors are saved.
 2. Check the result in English, Hebrew and Arabic, in light and dark: the sign-in page, the header, the browser tab, an assistant answer, a password-reset e-mail and a Telegram notice now carry your name. The legal documents keep the vendor's name.
-3. **Your phone app.** Your vendor builds the app under your name, icon and package id and sends you `erezagent.apk` and `erezagent.json`. Upload both under **Settings, Mobile App > Partner phone app** and press **Check and upload**. The Phone app page and its QR code then offer your app. Upload the new pair with every release; phones install it over the current app and keep their data.
+3. **Your phone app.** Your vendor builds the app under your name, icon and package id and sends you `erezagent.apk` and `erezagent.json`. Upload both under **Settings, Mobile App > Partner phone app** and press **Check and upload**. The Phone app page and its QR code then offer your app. Upload the new pair with every release; phones install it over the current app and keep their data. From 5.3.0 on, an app built for an earlier version is not accepted: ask your vendor for the 5.3.0 build after you upgrade; your current app stays offered until you upload it.
 4. **Your installers.** Place a `brand.env` file with your product name beside the installer you hand to customers, so the installer and the upgrade scripts show your name in their messages.
 
 ### What runs automatically

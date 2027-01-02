@@ -13,6 +13,52 @@ PATCH version   corrections and small improvements
 
 ---
 
+## [v5.3.0] -- 2027-01-01
+
+### Added
+
+- **Today on the phone opens with your business.** The first thing you see is what needs a decision -- approvals waiting, urgent notices and new website requests -- then the figures you pinned, then your day. Pin up to 12 cards (health, missions, agents, revenue, pipeline, AI spend, savings, customers and more), put them in your order, and choose whether Today leans to the business, to your own day or to both. **What changed since you last looked** lists up to six changes since you last left Today. A figure that has nothing recorded yet reads "Not available yet" with the reason, never zero. Your layout is kept with your account.
+- **Choose a venture once.** A venture selector at the top of the business screens (Approvals, Missions, Notices, Ventures, Dashboards, Live operations and Customers) shows only the chosen venture, or **All ventures**, and the choice is kept after the app restarts. Your personal pages are never filtered by venture.
+- **The Action Center.** The Approvals tab now groups everything in four parts: **Requires immediate attention** (urgent notices, and approved actions that failed or whose outcome is not known), **Waiting for your decision**, **Prepared for you** and **Waiting for others**. A decided request shows where it stands now: Approved, Running, Done, Failed, Outcome unknown, Rejected, Expired or Cancelled. Where a request may be decided on the phone, swipe it to open the decision sheet; nothing is decided by the swipe alone. Notices can be dismissed with a swipe and brought back with **Undo** for five seconds.
+- **Website requests and demo bookings on the phone.** A new demo request, early access request, partnership request or license request from your website sends a phone notification that names the kind of request, with **Review** and **Reply**. **Customers > Leads > Website requests** lists them with the visitor's message, the page they came from and where each one stands: new, replied, meeting booked or closed. On a request, write the reply yourself or ask for a draft in the visitor's language (the plain draft prepared when no AI model is available, and the unsubscribe line under the reply, are in that language too), edit it, preview it and send it for approval: it goes out only after you approve it. Change the status, notes and next step, and book a meeting from the venture's free times; the invitation waits for its own approval. A repeat request from the same address within a day is kept on the same lead with its newest message and does not notify you again.
+- **Workforce and missions.** **More > Workforce** shows your agents live and by department, with what a stuck item waits for. On an agent's page, **Talk** opens a conversation with that agent and **Give work** hands it a task; you can also give work to a whole department. The agent's page shows why its model was chosen. A mission opens on its own workspace: overview, steps, evidence, costs and conversation, and you can add an instruction. The owner can pause and resume a mission from the phone after confirming with the phone's screen lock.
+- **Money.** A Money page shows revenue, pipeline, AI spend and savings. Estimated, projected and verified savings are shown separately and never added together. For the owner, personal finances appear in a separate card when the plan includes Financial Administration.
+- **Recovery status on the phone.** The owner can see whether the business is protected, the last off-device copy and the last restore test. Changes are still made in the web app.
+- **Report this answer.** Any AI answer in chat, voice or a conversation with an agent or mission can be reported with a long press: harmful or offensive, wrong, or other, with an optional note. The report stays on your own installation, and the workspace owner reads the reported answers on the phone, from the conversations list of the Chat tab.
+- **Light, dark or system on the phone.** Choose the appearance in the phone's Settings; it is the same choice as in the web app and follows you between devices. A partner's colors and logo are used in both appearances.
+- **Connect the phone by scanning a code.** In the web app, **Settings > Mobile App** shows a code and a connect link: scan it with the phone's camera after installing the app, confirm the server address and sign in. This works whether the app is already open or not. The link carries only the server address, never a password or a code.
+- **Widgets, a Quick Settings tile and more shortcuts.** Two new widgets, **Business glance** (approvals, blocked missions and urgent notices) and **Quick actions** (Talk, Capture, Action Center), join the counts widget. They show numbers only and a dash when the app is locked or signed out. A **Talk** tile in Quick Settings opens the Voice tab. A long press on the app icon now also offers **Search** and your first favorite page.
+- **Favorites and search.** More is arranged in categories, with up to six favorite pages at the top (a long press on a tile adds or removes it). **Search** finds pages, missions, agents, ventures, customers, leads and approvals already loaded on the phone.
+- **Notices when approved work does not finish.** When an action you approved fails, or its outcome is not known, you get a notice that opens the request; an action whose outcome is not known is never sent again by itself. Owners and operators get a notice when a mission becomes blocked. Quiet hours apply to these notices.
+
+### Changed
+
+- **Larger text and tablets.** Text follows the phone's font size up to 200%. On a tablet or a phone held sideways, lists and their details are shown side by side.
+- **Clearer screens.** Every screen shows the same calm states while loading, without a connection, after an error and when there is nothing yet, with **Try again** where it helps.
+- **A faster, smaller app.** The phone app is about 70 MB smaller: the getting-started videos now play from your own installation instead of being part of the app, and a video you watched once also plays without a connection. Screens load faster and live updates are gathered into fewer reloads.
+- **Up-to-date building blocks.** The phone app moved to a newer version of its framework and of Android. It no longer asks to start when the phone starts. Mobile apps that ErezAgent builds for you use the same newer version.
+- **Languages.** Every new phone screen, notice and widget is available in English, Hebrew and Arabic.
+
+### Fixed
+
+- **Notices for approved work on every path.** A failed or unknown outcome of approved work now reaches the person who approved it however the work was carried out, including e-mails, connector actions, browser tasks and work interrupted by a restart, and each event is told only once. Nothing is sent again after a recovery.
+- **"Waiting for you" on the phone.** Today's "Waiting for you" and the number on the Approvals tab count only the approvals you decide. An observer, or a person looking at an approval meant for someone else, no longer sees a number they cannot act on.
+- **Signing out on the phone.** After signing out, the back button no longer leads to the screens of the person who was signed in.
+- **Days left of the trial.** A new 30-day trial now shows 30 days left, and the last day shows 1 day left instead of 0. The same count is used for the days left of a license's grace period.
+- **Changing the text size on the phone.** Making the phone's text or display larger while the app is open now takes effect at once, and you stay signed in.
+- **Phone app start screen.** On Android 12 and later the start screen shows the app's mark in the middle of a light or dark background, matching the phone's appearance, instead of a small dark box.
+- **Website request notices.** A notice about a new website request names the form, such as "Demo request", in your language on the web and on the phone, instead of a short code.
+- **Leads.** Only owners and operators can add an interaction to a lead, on the web and on the phone; observers read.
+
+### Upgrade notes
+
+- Installs over v4.119.0 or newer. The upgrade adds three database updates (System Health shows migration head 737). Nothing needs to be edited.
+- After the upgrade, people download the phone app again from **Settings > Mobile App** and install it over the current one; the app keeps its data. The new app is smaller and plays the getting-started videos from your installation.
+- **Partners with their own phone app:** build your phone app again with 5.3.0 and upload it. A partner app built for an earlier version is not accepted by a 5.3.0 installation; until the new build is uploaded, the app uploaded before stays offered.
+- After the upgrade, the first Android build of a mobile project may prepare the updated build environment once, so it can take longer.
+
+---
+
 ## [v5.2.0] -- 2026-12-31
 
 ### Added

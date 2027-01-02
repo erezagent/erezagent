@@ -1,6 +1,6 @@
 # ErezAgent -- Kubernetes Deployment Guide
 
-**Helm chart version:** 5.2.0 | **App version:** 5.2.0
+**Helm chart version:** 5.3.0 | **App version:** 5.3.0
 
 ---
 
@@ -413,6 +413,10 @@ sub-chart for now by adding `--set postgresql.enabled=true --set redis.enabled=t
 every `helm upgrade`. Redis authentication is now on by default (`redis.auth.enabled: true`, secret
 `erezagent-redis-secret`); a bundled Redis that ran without a password needs that Secret, and `REDIS_URL` must carry the
 password.
+
+**Upgrading to chart 5.3.0 / app 5.3.0:** three database updates, applied by the migration job as usual (migration head 737); they are reversible and insert no business rows. No new chart value and no new environment variable. The phone app now plays the getting-started videos from `/videos/` on the installation, which the chart's ingress already sends to the frontend with the rest of the web app; an ingress of your own must pass `/videos/` to the frontend as well. After the upgrade people download the phone app again from Settings > Mobile App; a partner phone app must be built again with 5.3.0 and uploaded (an earlier build is not accepted). `helm upgrade` as usual, then check System Health for version 5.3.0 and migration head 737.
+
+**Upgrading to chart 5.2.0 / app 5.2.0:** two database updates, applied by the migration job as usual (migration head 734); they insert no business rows. No new chart value. `EREZAGENT_INSTALL_DATE` is no longer read; if you set it in your values it is ignored. An installation whose free trial already ended opens in limited mode after the upgrade until a license is entered. `helm upgrade` as usual, then check System Health for version 5.2.0 and migration head 734.
 
 **Upgrading to chart 5.1.0 / app 5.1.0:** six database updates, applied by the migration job as usual (migration head 732); they are reversible and insert no business rows. One optional value: `configMap.COMPANY_MARKET`, the market a new workspace starts with until its owner chooses one (`il` for Israel; leave it empty for none). It is written to the ConfigMap only when set, and the instance administrator can change it later in Settings > Installation > Installation settings. The worker gains one daily job that fetches the signed reference figures from `downloads.erezagent.com` (outbound HTTPS, which the chart's NetworkPolicy already allows); without internet the installation keeps the figures it has. `helm upgrade` as usual, then check System Health for version 5.1.0 and migration head 732.
 

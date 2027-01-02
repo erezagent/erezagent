@@ -1,6 +1,6 @@
 # ErezAgent -- Privacy Policy
 
-**Last updated: v5.2.0 -- 2026-12-31**
+**Last updated: v5.3.0 -- 2027-01-01**
 
 **Policy version: 2026-12-27**
 

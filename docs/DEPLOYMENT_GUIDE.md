@@ -1,6 +1,6 @@
 # ErezAgent -- Deployment Guide
 
-**Version: v5.2.0**
+**Version: v5.3.0**
 
 This guide covers deploying ErezAgent in production environments: single-server Docker, reverse proxy with SSL, cloud VM, and multi-tenant setup.
 
@@ -123,7 +123,7 @@ for evaluating ErezAgent or light personal use, not for the Large tier's concurr
 > not downloaded again while its toolchain is unchanged. If the host cannot reach the registry, it is built
 > locally instead the first time it is needed (10-20 minutes). If the disk has room for everything except this image,
 > the installer continues without it and says so.
-> Since v4.91.1 the image targets Expo SDK 57 (Android API 36); a local image from an earlier release is
+> Since 5.3.0 the image targets Expo SDK 58 (Android API 37); a local image from an earlier release is
 > detected as out of date and rebuilt the same way.
 > Real hardware-accelerated emulator verification needs `/dev/kvm` on the host, which most bare-metal
 > Linux servers have and most non-bare-metal cloud VMs (including the providers above, on their standard
@@ -394,7 +394,7 @@ Caddy requests a Let's Encrypt certificate automatically (HTTP-01 on port 80 or 
 
 #### The phone app on every installation (v4.114.0 and later)
 
-Each installation offers the Android phone app of its own version at `https://<your address>/app/erezagent.apk`, with a small description at `/app/erezagent.json` (version, file size, SHA-256). Both are part of the frontend image, so an upgrade brings the matching app with it and nothing is downloaded from anywhere else. People open **Settings, Mobile App** in the web app: step 1 is a code to scan with the phone's camera to download the app, step 2 shows the server address to enter in the app.
+Each installation offers the Android phone app of its own version at `https://<your address>/app/erezagent.apk`, with a small description at `/app/erezagent.json` (version, file size, SHA-256). Both are part of the frontend image, so an upgrade brings the matching app with it and nothing is downloaded from anywhere else. People open **Settings, Mobile App** in the web app: step 1 is a code to scan with the phone's camera to download the app; step 2 (since 5.3.0) is a code and a connect link that open the installed app with this server's address, which the person confirms before signing in. The link carries only the server address; the address can also be typed on the app's sign-in screen.
 
 - **Nothing to configure.** The shipped Caddy file and the Helm chart already send `/app/` to the frontend. If you run your own reverse proxy or ingress, pass `/app/erezagent.apk` and `/app/erezagent.json` to the frontend unchanged, without a size limit on the response (the file is tens of megabytes).
 - **The download is public on purpose**: a phone fetches it before anyone has signed in. It is the same app for every installation and holds none of your data, settings or keys. Only those two files exist under `/app/`; any other address there answers 404.
@@ -402,7 +402,7 @@ Each installation offers the Android phone app of its own version at `https://<y
 - **Updates.** Every version of the app is signed with the same key, so Android installs a new version over the previous one and the app keeps its data. After an upgrade, people download the app again from the card and install it.
 - **When the card says the app is not included yet**, that version of ErezAgent shipped without it; a later update brings it. There is nothing to set on your side.
 - **iPhone** is not available yet. The app connects over HTTPS only.
-- The frontend image is larger by the size of the app (the card shows it). Since v4.118.0 it also carries the four getting-started videos (about 70 MB), which the web app plays from the installation itself; the phone app carries its own copy, so the app file is larger too.
+- The frontend image is larger by the size of the app (the card shows it). Since v4.118.0 it also carries the four getting-started videos (about 70 MB), which the web app plays from the installation itself. Since 5.3.0 the phone app plays the same files from `/videos/` on the installation it is signed in to instead of carrying its own copy, so the app file is about 70 MB smaller; a reverse proxy or ingress of your own passes `/videos/` to the frontend like the rest of the web app.
 
 #### Self-service venture custom domains
 
@@ -845,6 +845,12 @@ Every recovery point is signed with the installation's own Ed25519 key, and a re
 
 - *Withdrawn versions.* Before an installation or an upgrade changes anything, the scripts and the web installer read the vendor's signed list of withdrawn versions from `https://downloads.erezagent.com/releases/withdrawn.json`. A version on it is not installed: the script says "Version <version> was withdrawn and is no longer installed. Choose a later version." and changes nothing. When the list cannot be read, the script stops as well and says so; check that the computer can reach `downloads.erezagent.com` and run the same command again. With `EREZAGENT_DEPLOY_ARCHIVE` or `EREZAGENT_DEPLOY_ARCHIVE_URL` set (a machine without access), an unreachable list is a warning and the run continues. A rollback and a recovery never wait for this list.
 - *The images.* After the images are downloaded, each one is compared with the signed build list of the release (`build.json` in the release folder). When the list cannot be read or one image differs, the script stops before any service is started and names the image; nothing running was changed. On a machine that cannot reach `downloads.erezagent.com`, download `build.json` from the release folder on a computer that can, copy it over and set `EREZAGENT_DEPLOY_BUILD_LIST` to its path; its signature is checked the same way. Do not work around a mismatch: download again, and if it stays, ask your provider.
+
+**Upgrading to version 5.3.0.** Version 5.3.0 installs over v4.119.0 or newer. Three database updates run by themselves and add no business rows; System Health then shows migration head 737. There is no new setting and nothing to edit. After the upgrade, people download the phone app again from **Settings > Mobile App** and install it over the current one; it keeps its data. A partner phone app must be built again with 5.3.0 and uploaded: a partner app built for an earlier version is not accepted, and the app uploaded before stays offered until the new build is uploaded. The first Android build of a mobile project after the upgrade may prepare the updated build environment once, so it can take longer.
+
+**Upgrading to version 5.2.0.** Version 5.2.0 installs over v4.119.0 or newer. Two database updates run by themselves; System Health then shows migration head 734. Nothing needs to be edited. `EREZAGENT_INSTALL_DATE` is no longer used; it can stay in `.env` and is ignored. An installation whose free trial already ended before the upgrade opens in limited mode: its data stays readable and exportable, and full use returns when a license is entered. The first project task after the upgrade prepares the updated build environment once.
+
+**Upgrading to version 5.1.0.** Version 5.1.0 installs over v4.119.0 or newer. Six database updates run by themselves; System Health then shows migration head 732. The upgrade scripts and the web installer add one optional setting, `COMPANY_MARKET`, empty; on Kubernetes it is the optional value `configMap.COMPANY_MARKET`. The installation fetches the signed reference figures from `downloads.erezagent.com` once a day, the address it already uses to check for updates.
 
 **Upgrading to version 5.0.4.** Version 5.0.4 installs over v4.119.0 or newer. It adds two database updates (System Health shows migration head 726) and the setting `EREZAGENT_EULA_ACCEPTED_SHA256`, which the upgrade scripts and the web installer add on their own. If the License Agreement has not been accepted for the installation yet, the instance administrator accepts it once after the upgrade; until then their changes are paused and everyone else keeps working. Upgrading from 5.0.3 is recommended.
 
